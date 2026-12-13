@@ -2,9 +2,12 @@ name: Release
 
 # Tag-driven: pushing vX.Y.Z on main verifies the version, runs the tests,
 # builds the gem, creates the GitHub release from the CHANGELOG entry (gem
-# attached), pushes the gem to rubygems.org when RUBYGEMS_API_KEY is set
-# (skipped with a notice otherwise), and opens a version-sync pull request
-# against develop.
+# attached), and opens a version-sync pull request against develop. The
+# publish job pushes that same gem to rubygems.org with trusted publishing
+# (OIDC, no API key) from the "rubygems" environment. OIDC has no secret to
+# detect, so publishing is gated on the repo variable RUBYGEMS_PUBLISH == 'true'
+# (set it once the rubygems.org trusted publisher exists); otherwise the job is
+# skipped with a notice.
 
 on:
   push:
@@ -21,6 +24,8 @@ concurrency:
 jobs:
   release:
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     env:
       TAG: ${{ github.ref_name }}
     steps:
@@ -60,29 +65,12 @@ jobs:
           else
             gh release create "$TAG" "$GEM" --verify-tag --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md"
           fi
-      - name: Check RubyGems credentials
-        id: creds
-        env:
-          RUBYGEMS_API_KEY: ${{ secrets.RUBYGEMS_API_KEY }}
-        run: |
-          if [ -z "$RUBYGEMS_API_KEY" ]; then
-            echo "::notice::RUBYGEMS_API_KEY is not set; skipping the rubygems.org push. The gem is attached to the GitHub release."
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "ready=true" >> "$GITHUB_OUTPUT"
-          fi
-      - name: Publish to rubygems.org
-        if: steps.creds.outputs.ready == 'true'
-        env:
-          GEM_HOST_API_KEY: ${{ secrets.RUBYGEMS_API_KEY }}
-          GEM: finatic_server-${{ steps.version.outputs.version }}.gem
-        run: |
-          VERSION="${GEM#finatic_server-}"; VERSION="${VERSION%.gem}"
-          if curl -fsS "https://rubygems.org/api/v2/rubygems/finatic_server/versions/${VERSION}.json" >/dev/null 2>&1; then
-            echo "finatic_server ${VERSION} is already on rubygems.org."
-          else
-            gem push "$GEM"
-          fi
+      - name: Keep the gem for the publish job
+        uses: actions/upload-artifact@v7
+        with:
+          name: gem
+          path: finatic_server-${{ steps.version.outputs.version }}.gem
+          if-no-files-found: error
       - name: Open develop version sync pull request
         env:
           GH_TOKEN: ${{ github.token }}
@@ -112,4 +100,49 @@ jobs:
               -f title="chore(release): sync v${VERSION} to develop" -f head="$BRANCH" -f base=develop \
               -f body="v${VERSION} was released from main; this sets develop's version to ${VERSION} and copies the released CHANGELOG entry." \
               || echo "::warning::Could not open the develop version sync PR (Actions may not be allowed to create PRs)."
+          fi
+
+  publish:
+    name: publish (rubygems.org, trusted publishing)
+    needs: release
+    runs-on: ubuntu-latest
+    environment: rubygems
+    permissions:
+      id-token: write
+      contents: write
+    env:
+      VERSION: ${{ needs.release.outputs.version }}
+      PUBLISH: ${{ vars.RUBYGEMS_PUBLISH }}
+    steps:
+      - name: Check publish switch
+        id: gate
+        run: |
+          if [ "$PUBLISH" = "true" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Repo variable RUBYGEMS_PUBLISH is not 'true'; skipping the rubygems.org push. The gem is attached to the GitHub release."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/download-artifact@v7
+        if: steps.gate.outputs.ready == 'true'
+        with:
+          name: gem
+      - uses: ruby/setup-ruby@v1
+        if: steps.gate.outputs.ready == 'true'
+        with:
+          ruby-version: "3.3"
+      - name: Exchange the OIDC token for a rubygems.org API key
+        if: steps.gate.outputs.ready == 'true'
+        uses: rubygems/configure-rubygems-credentials@v2.2.0
+        with:
+          # Only needed for the very first push through a pending trusted
+          # publisher: the numeric id of the owning rubygems.org account.
+          owner: ${{ vars.RUBYGEMS_OWNER_ID }}
+      - name: Push the gem
+        if: steps.gate.outputs.ready == 'true'
+        run: |
+          if curl -fsS "https://rubygems.org/api/v2/rubygems/finatic_server/versions/${VERSION}.json" >/dev/null 2>&1; then
+            echo "finatic_server ${VERSION} is already on rubygems.org."
+          else
+            gem push "finatic_server-${VERSION}.gem"
           fi

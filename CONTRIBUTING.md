@@ -46,9 +46,13 @@ Locally: `GH_TOKEN=... scripts/pull_spec.sh main && scripts/generate.sh`.
 2. Merge it, then tag the merge commit: `git tag vX.Y.Z <sha> && git push origin vX.Y.Z`.
 3. `release.yml` verifies the tag matches `lib/finatic_server/version.rb`,
    runs the tests, builds the gem, creates the GitHub release from the
-   CHANGELOG entry (with the `.gem` attached), pushes to rubygems.org when the
-   `RUBYGEMS_API_KEY` secret is set (skipped with a notice otherwise), and
-   opens a version-sync PR to `develop`.
+   CHANGELOG entry (with the `.gem` attached), and opens a version-sync PR to
+   `develop`. Its `publish` job pushes the same gem to rubygems.org with
+   trusted publishing (OIDC, no API key) from the `rubygems` environment. It
+   runs only when the repo variable `RUBYGEMS_PUBLISH` is `true`; otherwise it
+   is skipped with a notice. For the first push through a pending trusted
+   publisher also set `RUBYGEMS_OWNER_ID` (numeric id of the owning
+   rubygems.org account).
 
 Versions follow semver; the version lives in `config/openapi-generator.yaml`
 (`gemVersion`), generated into `lib/finatic_server/version.rb`.

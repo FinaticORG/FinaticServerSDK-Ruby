@@ -326,6 +326,11 @@ def downgrade_to_oas30(spec: dict) -> dict:
 # for typed models that also allow additionalProperties; as a plain map the
 # provider-specific order fields still round-trip.
 LANGUAGE_FREEFORM = {"dart": ("client", ["AccountOrderPayload"])}
+# Same quirk on the 3.1 spec: the ruby generator ignores additionalProperties
+# on typed models and rejects unknown keys, but order bodies must carry
+# provider-specific fields unchanged, so AccountOrderPayload becomes a free-form
+# Hash for Ruby.
+LANGUAGE_FREEFORM_31 = {"ruby": ("server", ["AccountOrderPayload"])}
 
 
 def language_variant(spec30: dict, names: list[str]) -> dict:
@@ -374,6 +379,10 @@ def main() -> int:
             if lang_profile == profile:
                 variant = language_variant(json.loads(text30), names)
                 variants[OUT / f"{profile}.{lang}.oas30.json"] = json.dumps(variant, indent=2, sort_keys=True) + "\n"
+        for lang, (lang_profile, names) in LANGUAGE_FREEFORM_31.items():
+            if lang_profile == profile:
+                variant = language_variant(json.loads(text), names)
+                variants[OUT / f"{profile}.{lang}.json"] = json.dumps(variant, indent=2, sort_keys=True) + "\n"
         if args.check:
             for path, content in {target: text, target30: text30, **variants}.items():
                 stale |= not path.exists() or path.read_text() != content

@@ -47,7 +47,7 @@ module FinaticServer
     def self.openapi_types
       {
         :'broker' => :'String',
-        :'order' => :'AccountOrderPayload',
+        :'order' => :'Hash<String, Object>',
         :'paper_trade_confirmed' => :'Boolean'
       }
     end
@@ -80,7 +80,9 @@ module FinaticServer
       end
 
       if attributes.key?(:'order')
-        self.order = attributes[:'order']
+        if (value = attributes[:'order']).is_a?(Hash)
+          self.order = value
+        end
       else
         self.order = nil
       end

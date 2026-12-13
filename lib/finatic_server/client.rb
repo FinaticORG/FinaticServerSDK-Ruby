@@ -114,6 +114,30 @@ module FinaticServer
       Portal.build_url(data&.portal_url, **options)
     end
 
+    # Place an order. order is a Hash of broker fields (fetch the shape with
+    # accounts_api.get_order_schemas); provider-specific keys are sent
+    # unchanged inside {"order": ...}. idempotency_key is required, which also
+    # makes the call safe to retry. Returns the command result data.
+    #
+    #   client.place_order('acct_1', { symbol: 'AAPL', quantity: 1, side: 'BUY', type: 'MARKET' },
+    #                      idempotency_key: 'partner-order-123')
+    def place_order(account_id, order, idempotency_key:, broker: nil)
+      body = order_command(order, broker)
+      success_data(call { accounts_api.place_order(account_id, require_key(idempotency_key), body) })
+    end
+
+    # Modify an order (same body rules as place_order).
+    def modify_order(account_id, order_id, order, idempotency_key:, broker: nil)
+      body = order_command(order, broker)
+      success_data(call { accounts_api.modify_order(account_id, order_id, require_key(idempotency_key), body) })
+    end
+
+    # Cancel an order.
+    def cancel_order(account_id, order_id, idempotency_key:, broker: nil)
+      opts = broker ? { broker: broker } : {}
+      success_data(call { accounts_api.cancel_order(account_id, order_id, require_key(idempotency_key), opts) })
+    end
+
     # Every order of an account (keyset pagination). Returns an Enumerator
     # without a block. limit: page size (API default when nil).
     def each_order(account_id, limit: nil, &block)
@@ -157,6 +181,20 @@ module FinaticServer
     end
 
     private
+
+    def order_command(order, broker)
+      raise ArgumentError, 'order must be a Hash of broker order fields' unless order.is_a?(Hash)
+
+      attrs = { order: order.transform_keys(&:to_s) }
+      attrs[:broker] = broker if broker
+      AccountOrderCommandRequest.new(attrs)
+    end
+
+    def require_key(idempotency_key)
+      raise ArgumentError, 'idempotency_key is required for order commands' if idempotency_key.to_s.strip.empty?
+
+      idempotency_key
+    end
 
     def resolve_retries(max_retries)
       return max_retries.to_i unless max_retries.nil?
