@@ -11,7 +11,7 @@ Gem::Specification.new do |s|
   s.summary     = 'Finatic server SDK for Ruby'
   s.description = 'Embed Finatic in your backend: sessions, Connect portal URLs, account data, ' \
                   'orders, safe retries, pagination and webhook verification.'
-  s.license     = 'Nonstandard'
+  s.license     = 'Apache-2.0'
   s.required_ruby_version = '>= 3.1'
   s.metadata = {
     'homepage_uri' => s.homepage,
@@ -25,6 +25,6 @@ Gem::Specification.new do |s|
   s.add_dependency 'faraday-multipart', '~> 1.0'
   s.add_dependency 'marcel', '>= 1', '< 3'
 
-  s.files = Dir['lib/**/*.rb'] + %w[README.md CHANGELOG.md LICENSE]
+  s.files = Dir['lib/**/*.rb'] + %w[README.md CHANGELOG.md LICENSE NOTICE]
   s.require_paths = ['lib']
 end
