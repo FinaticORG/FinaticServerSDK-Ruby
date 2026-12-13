@@ -1,0 +1,7 @@
+/build/
+/pkg/
+*.gem
+Gemfile.lock
+/.bundle/
+/vendor/
+coverage/

@@ -1,0 +1,14 @@
+# Hand-written in this repo; never overwritten by the generator.
+README.md
+.gitignore
+.gitlab-ci.yml
+.travis.yml
+.rubocop.yml
+.rspec
+git_push.sh
+Gemfile
+Rakefile
+finatic_server.gemspec
+spec/**
+docs/**
+test/**

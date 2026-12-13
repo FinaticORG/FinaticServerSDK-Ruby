@@ -1,0 +1,115 @@
+name: Release
+
+# Tag-driven: pushing vX.Y.Z on main verifies the version, runs the tests,
+# builds the gem, creates the GitHub release from the CHANGELOG entry (gem
+# attached), pushes the gem to rubygems.org when RUBYGEMS_API_KEY is set
+# (skipped with a notice otherwise), and opens a version-sync pull request
+# against develop.
+
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+          bundler-cache: true
+      - name: Verify tag
+        id: version
+        run: |
+          VERSION="${TAG#v}"
+          CURRENT=$(scripts/get_version.sh)
+          if [ "$VERSION" != "$CURRENT" ]; then
+            echo "::error::Tag $TAG does not match lib/finatic_server/version.rb ($CURRENT). Run Prepare release first."
+            exit 1
+          fi
+          if ! git branch -r --contains "$GITHUB_SHA" | grep -qx '  origin/main'; then
+            echo "::error::$TAG is not on main."
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          scripts/changelog_entry.py "$VERSION" > "$RUNNER_TEMP/notes.md"
+      - name: Test
+        run: bundle exec rspec
+      - name: Build gem
+        run: gem build finatic_server.gemspec --output "finatic_server-${{ steps.version.outputs.version }}.gem"
+      - name: GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GEM: finatic_server-${{ steps.version.outputs.version }}.gem
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG already exists."
+          else
+            gh release create "$TAG" "$GEM" --verify-tag --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md"
+          fi
+      - name: Check RubyGems credentials
+        id: creds
+        env:
+          RUBYGEMS_API_KEY: ${{ secrets.RUBYGEMS_API_KEY }}
+        run: |
+          if [ -z "$RUBYGEMS_API_KEY" ]; then
+            echo "::notice::RUBYGEMS_API_KEY is not set; skipping the rubygems.org push. The gem is attached to the GitHub release."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Publish to rubygems.org
+        if: steps.creds.outputs.ready == 'true'
+        env:
+          GEM_HOST_API_KEY: ${{ secrets.RUBYGEMS_API_KEY }}
+          GEM: finatic_server-${{ steps.version.outputs.version }}.gem
+        run: |
+          VERSION="${GEM#finatic_server-}"; VERSION="${VERSION%.gem}"
+          if curl -fsS "https://rubygems.org/api/v2/rubygems/finatic_server/versions/${VERSION}.json" >/dev/null 2>&1; then
+            echo "finatic_server ${VERSION} is already on rubygems.org."
+          else
+            gem push "$GEM"
+          fi
+      - name: Open develop version sync pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          BRANCH="chore/release-v${VERSION}-develop"
+          cp CHANGELOG.md "$RUNNER_TEMP/released-CHANGELOG.md"
+          cp scripts/release_changelog.py "$RUNNER_TEMP/release_changelog.py"
+          git fetch origin develop
+          git checkout -B "$BRANCH" origin/develop
+          scripts/set_version.sh "$VERSION"
+          python3 "$RUNNER_TEMP/release_changelog.py" --version "$VERSION" --sync-from "$RUNNER_TEMP/released-CHANGELOG.md"
+          rm -f ./*.gem
+          if [ -z "$(git status --porcelain --untracked-files=all -- . ':(exclude)build')" ]; then
+            echo "develop already carries v${VERSION}."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A -- . ':(exclude)build'
+          git commit -m "chore(release): sync v${VERSION} to develop"
+          git push --force origin "HEAD:${BRANCH}"
+          owner="${GITHUB_REPOSITORY%%/*}"
+          open=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&head=$owner:$BRANCH" --jq 'length')
+          if [ "$open" = "0" ]; then
+            gh api "repos/$GITHUB_REPOSITORY/pulls" -X POST \
+              -f title="chore(release): sync v${VERSION} to develop" -f head="$BRANCH" -f base=develop \
+              -f body="v${VERSION} was released from main; this sets develop's version to ${VERSION} and copies the released CHANGELOG entry." \
+              || echo "::warning::Could not open the develop version sync PR (Actions may not be allowed to create PRs)."
+          fi

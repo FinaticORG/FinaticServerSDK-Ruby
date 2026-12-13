@@ -1,0 +1,17 @@
+generatorName: ruby
+library: faraday
+inputSpec: /work/spec/curated/server.json
+outputDir: /work
+gitHost: github.com
+gitUserId: FinaticORG
+gitRepoId: FinaticServerSDK-Ruby
+additionalProperties:
+  gemName: finatic_server
+  moduleName: FinaticServer
+  gemVersion: 0.1.0
+  gemAuthor: Finatic
+  gemLicense: Nonstandard
+  gemHomepage: https://github.com/FinaticORG/FinaticServerSDK-Ruby
+  gemSummary: Finatic server SDK for Ruby
+  disallowAdditionalPropertiesIfNotPresent: false
+  hideGenerationTimestamp: true

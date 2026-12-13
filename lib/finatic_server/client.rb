@@ -1,0 +1,209 @@
+# frozen_string_literal: true
+# Hand-written (not generated).
+
+require 'uri'
+
+module FinaticServer
+  # Result of Client#start_session. authenticated is true for an active
+  # session carrying the server-authoritative user id; account reads need it.
+  # user_id is set only when authenticated.
+  Session = Struct.new(:session_id, :company_id, :user_id, :status, :authenticated,
+                       :provided_user_id_rejected, :portal_connection_management_pending,
+                       :expires_at, :raw, keyword_init: true) do
+    alias_method :authenticated?, :authenticated
+  end
+
+  # Hand-written entry point. Keep it on your backend: it holds the company
+  # API key.
+  #
+  # Generated operations are on the *_api readers (for example
+  # client.accounts_api.list_positions(account_id)); they share the client's
+  # configuration, so they authenticate with the current session and carry the
+  # SDK header, environment and retry policy.
+  class Client
+    DEFAULT_BASE_URL = 'https://api.finatic.dev'
+    ENVIRONMENTS = %w[live sandbox].freeze
+
+    attr_reader :api_client, :environment
+
+    # api_key: company API key. environment: "live" or "sandbox" (Finatic
+    # synthetic data, fntc_sandbox_ keys; broker paper accounts stay live).
+    # max_retries: retries after the first attempt (default 3, or
+    # FINATIC_MAX_RETRIES; 0 disables). configure: optional block receiving
+    # the FinaticServer::Configuration (adapters, logging, timeouts).
+    def initialize(api_key:, base_url: DEFAULT_BASE_URL, environment: nil, max_retries: nil, &configure)
+      if environment && !ENVIRONMENTS.include?(environment.to_s)
+        raise ArgumentError, "environment must be one of #{ENVIRONMENTS.join(', ')}"
+      end
+
+      @environment = environment&.to_s
+      config = Configuration.new
+      uri = URI.parse(base_url)
+      config.scheme = uri.scheme
+      config.host = uri.port && uri.port != uri.default_port ? "#{uri.host}:#{uri.port}" : uri.host
+      config.base_path = uri.path.to_s
+      config.server_index = nil
+      config.api_key['x-api-key'] = api_key
+      config.use(RetryMiddleware, max_retries: resolve_retries(max_retries))
+      configure&.call(config)
+      @api_client = ApiClient.new(config)
+      @api_client.user_agent = SDK_HEADER_VALUE
+      @api_client.default_headers['X-Finatic-Environment'] = @environment if @environment
+    end
+
+    %w[AccountGrantsApi AccountsApi IntegrationsApi SessionApi SessionsApi UserLifecycleApi WebhooksApi].each do |name|
+      reader = name.sub(/Api\z/, '').gsub(/([a-z])([A-Z])/, '\1_\2').downcase + '_api'
+      define_method(reader) do
+        @apis ||= {}
+        @apis[name] ||= FinaticServer.const_get(name).new(@api_client)
+      end
+    end
+
+    def config = @api_client.config
+
+    # Current session id (nil before start_session).
+    def session_id = config.api_key['x-session-id']
+
+    # Reuse a session started elsewhere.
+    def session_id=(value)
+      if value.nil?
+        config.api_key.delete('x-session-id')
+      else
+        config.api_key['x-session-id'] = value
+      end
+    end
+
+    # Mint a one-time token (90-second TTL) with the company API key. Hand it to
+    # a Client SDK (browser or mobile); never send the API key to a device.
+    def get_token
+      envelope = call { session_api.init_session }
+      data = success_data(envelope)
+      token = data&.one_time_token
+      raise FinaticAPIError, 'init session returned no one_time_token' if token.to_s.empty?
+
+      token
+    end
+    alias token get_token
+
+    # Mint a token and start a session with it. Pass the portal user id (from
+    # Connect onSuccess or account.grant.created) for an authenticated session;
+    # omit it for a portal-only session (then call portal_url).
+    def start_session(user_id: nil)
+      token = get_token
+      opts = user_id ? { session_start_request: SessionStartRequest.new(user_id: user_id) } : {}
+      data = success_data(call { session_api.start_session(token, opts) })
+      raise FinaticAPIError, 'start session returned no session_id' if data.nil? || data.session_id.to_s.empty?
+
+      status = data.status.to_s
+      authenticated = status == 'active' && !data.user_id.to_s.empty?
+      self.session_id = data.session_id
+      Session.new(session_id: data.session_id, company_id: data.company_id,
+                  user_id: authenticated ? data.user_id : nil, status: status,
+                  authenticated: authenticated,
+                  provided_user_id_rejected: data.provided_user_id_rejected == true,
+                  portal_connection_management_pending: data.portal_connection_management_pending == true,
+                  expires_at: data.expires_at, raw: data)
+    end
+
+    # Hosted Connect URL for the current session. Redirect the user to it and
+    # treat the full URL as secret. Options: see Portal.build_url.
+    def portal_url(**options)
+      raise FinaticAPIError, 'session not started; call start_session first' if session_id.to_s.empty?
+
+      data = success_data(call { session_api.get_portal_url(session_id) })
+      Portal.build_url(data&.portal_url, **options)
+    end
+
+    # Every order of an account (keyset pagination). Returns an Enumerator
+    # without a block. limit: page size (API default when nil).
+    def each_order(account_id, limit: nil, &block)
+      token_pages(limit, block) { |opts| accounts_api.list_orders(account_id, opts) }
+    end
+
+    def each_position(account_id, limit: nil, &block)
+      token_pages(limit, block) { |opts| accounts_api.list_positions(account_id, opts) }
+    end
+
+    def each_balance(account_id, limit: nil, &block)
+      token_pages(limit, block) { |opts| accounts_api.list_balances(account_id, opts) }
+    end
+
+    def each_transaction(account_id, limit: nil, &block)
+      token_pages(limit, block) { |opts| accounts_api.list_transactions(account_id, opts) }
+    end
+
+    # Every row of GET /api/v1/accounts/{account_id}/{resource}.
+    def each_account_resource(account_id, resource, limit: nil, &block)
+      token_pages(limit, block) { |opts| accounts_api.get_account_resource(account_id, resource, opts) }
+    end
+
+    # Every fill of an order (offset pagination, limit <= 1000).
+    def each_order_fill(account_id, order_id, limit: nil, &block)
+      enum = Enumerator.new do |y|
+        offset = 0
+        loop do
+          opts = {}
+          opts[:limit] = limit if limit
+          opts[:offset] = offset if offset.positive?
+          rows, meta = page(call { accounts_api.list_order_fills(account_id, order_id, opts) })
+          rows.each { |row| y << row }
+          next_offset = meta_value(meta, 'next_offset')
+          break if !meta_value(meta, 'has_more') || !next_offset.is_a?(Integer) || next_offset <= offset
+
+          offset = next_offset
+        end
+      end
+      block ? enum.each(&block) : enum
+    end
+
+    private
+
+    def resolve_retries(max_retries)
+      return max_retries.to_i unless max_retries.nil?
+
+      env = ENV.fetch('FINATIC_MAX_RETRIES', nil)
+      env && env.match?(/\A\d+\z/) ? env.to_i : RetryMiddleware::DEFAULT_MAX_RETRIES
+    end
+
+    def call
+      yield
+    rescue ApiError => e
+      raise FinaticAPIError.from_api_error(e)
+    end
+
+    def success_data(envelope)
+      raise FinaticAPIError.from_envelope(envelope.error, trace_id: envelope.trace_id) if envelope.error
+
+      envelope.success&.data
+    end
+
+    def page(envelope)
+      raise FinaticAPIError.from_envelope(envelope.error, trace_id: envelope.trace_id) if envelope.error
+
+      success = envelope.success
+      [Array(success&.data), success&.meta || {}]
+    end
+
+    def meta_value(meta, key)
+      meta[key] || meta[key.to_sym]
+    end
+
+    def token_pages(limit, block, &fetch)
+      enum = Enumerator.new do |y|
+        token = nil
+        loop do
+          opts = {}
+          opts[:limit] = limit if limit
+          opts[:page_token] = token if token
+          rows, meta = page(call { fetch.call(opts) })
+          rows.each { |row| y << row }
+          next_token = meta_value(meta, 'next_page_token')
+          break if !meta_value(meta, 'has_more') || !next_token.is_a?(String) || next_token.empty? || next_token == token
+
+          token = next_token
+        end
+      end
+      block ? enum.each(&block) : enum
+    end
+  end
+end

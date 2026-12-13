@@ -1,0 +1,31 @@
+# Changelog
+
+## 0.1.0
+
+First release of the Ruby server SDK, at parity with the Python and Node server
+SDKs.
+
+### Features
+
+- Generated client for the curated FinaticAPI server surface (38 operations:
+  sessions, accounts, orders, fills, positions, balances, transactions, account
+  grants, integrations, user lifecycle, webhook subscriptions) from
+  FinaticORG/FinaticAPI@fd1d64a with openapi-generator 7.18.0 (faraday).
+- `FinaticServer::Client` with `get_token`, `start_session` (reports
+  `authenticated?`, `status`, `provided_user_id_rejected`,
+  `portal_connection_management_pending`), `portal_url` with Connect options,
+  and `*_api` readers for every generated operation.
+- `FinaticServer::Webhooks.verify`: HMAC-SHA256 over the raw body
+  (`Finatic-Signature` / `X-Finatic-Signature: sha256=<hex>`, Rack env keys
+  accepted), constant-time compare, replay window on the signed `createdAt`
+  (300 s default), stable failure reasons, grouped-sync summaries decoded into
+  `sync_summary`, newer event types accepted. Verified against the
+  sender-signed fixtures shared with the Python and Node SDKs.
+- `FinaticServer::RetryMiddleware`: retries idempotent requests (GET/HEAD/
+  OPTIONS, writes with an `Idempotency-Key`) on 429/502/503/504 and connection
+  errors, full-jitter backoff, `Retry-After` honored up to 60 s.
+  `max_retries:` / `FINATIC_MAX_RETRIES`.
+- Enumerator pagination: `each_order`, `each_position`, `each_balance`,
+  `each_transaction`, `each_account_resource` (page tokens) and
+  `each_order_fill` (offsets).
+- `X-Finatic-SDK: finatic_server/<version>` on every request.
