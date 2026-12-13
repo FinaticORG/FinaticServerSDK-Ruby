@@ -1,6 +1,6 @@
 generatorName: ruby
 library: faraday
-inputSpec: /work/spec/curated/server.json
+inputSpec: /work/spec/curated/server.ruby.json
 outputDir: /work
 gitHost: github.com
 gitUserId: FinaticORG

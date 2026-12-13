@@ -25,6 +25,9 @@ SDKs.
   OPTIONS, writes with an `Idempotency-Key`) on 429/502/503/504 and connection
   errors, full-jitter backoff, `Retry-After` honored up to 60 s.
   `max_retries:` / `FINATIC_MAX_RETRIES`.
+- `place_order`, `modify_order`, `cancel_order` with a required
+  `idempotency_key:`. Order bodies are plain Hashes, so provider-specific
+  fields reach the API unchanged.
 - Enumerator pagination: `each_order`, `each_position`, `each_balance`,
   `each_transaction`, `each_account_resource` (page tokens) and
   `each_order_fill` (offsets).
