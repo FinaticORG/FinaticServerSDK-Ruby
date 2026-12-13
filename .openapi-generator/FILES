@@ -11,7 +11,6 @@ lib/finatic_server/api_error.rb
 lib/finatic_server/api_model_base.rb
 lib/finatic_server/configuration.rb
 lib/finatic_server/models/account_order_command_request.rb
-lib/finatic_server/models/account_order_payload.rb
 lib/finatic_server/models/account_order_schema_response.rb
 lib/finatic_server/models/account_order_schema_response_envelope.rb
 lib/finatic_server/models/account_order_schema_response_payload.rb
@@ -115,7 +114,6 @@ lib/finatic_server/models/finatic_v1_response_envelope.rb
 lib/finatic_server/models/futureunderlyingassettype.rb
 lib/finatic_server/models/health_freshness.rb
 lib/finatic_server/models/health_status.rb
-lib/finatic_server/models/instrumentid.rb
 lib/finatic_server/models/integration_kind.rb
 lib/finatic_server/models/lastsyncedat.rb
 lib/finatic_server/models/limitprice.rb

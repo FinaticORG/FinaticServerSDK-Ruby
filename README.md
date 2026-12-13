@@ -60,8 +60,25 @@ Every generated operation is available on the `*_api` readers
 (`accounts_api`, `account_grants_api`, `session_api`, `sessions_api`,
 `webhooks_api`, `user_lifecycle_api`, `integrations_api`). They share the
 client's configuration, so they authenticate with the current session and
-carry the SDK header, environment and retry policy. Order commands take an
-`idempotency_key:`; set one so the call is safe to retry.
+carry the SDK header, environment and retry policy.
+
+## Trading
+
+Fetch the broker schema, then send an idempotent command. The order is a plain
+Hash: provider-specific fields are sent unchanged inside `{"order": ...}`.
+
+```ruby
+schema = client.accounts_api.get_order_schemas(account_id, 'place')
+result = client.place_order(account_id,
+                            { symbol: 'AAPL', quantity: 1, side: 'BUY', type: 'MARKET' },
+                            idempotency_key: 'partner-order-123')
+client.modify_order(account_id, order_id, { limitPrice: '190.10' }, idempotency_key: 'partner-mod-1')
+client.cancel_order(account_id, order_id, idempotency_key: 'partner-cancel-1')
+```
+
+`idempotency_key:` is required, which also makes order commands safe to retry.
+`broker:` is an optional broker id hint. With the generated API, pass
+`FinaticServer::AccountOrderCommandRequest.new(order: { ... })`.
 
 ## Embed Connect
 
