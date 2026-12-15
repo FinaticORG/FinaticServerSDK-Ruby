@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+
+- **errors:** `field` is also read from `error.details.errors[0].loc`
+- **docs:** order samples use the API's camelCase order body
+- **realtime:** default socket detects abnormal drops and dead connections
+
 ## 0.4.0
 
 ### Features

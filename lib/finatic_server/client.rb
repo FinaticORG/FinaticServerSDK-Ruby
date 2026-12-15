@@ -132,7 +132,7 @@ module FinaticServer
     # unchanged inside {"order": ...}. idempotency_key is required, which also
     # makes the call safe to retry. Returns the command result data.
     #
-    #   client.place_order('acct_1', { symbol: 'AAPL', quantity: 1, side: 'BUY', type: 'MARKET' },
+    #   client.place_order('acct_1', { symbol: 'AAPL', assetType: 'equity', orderType: 'market', action: 'buy', orderQty: 1, timeInForce: 'day' },
     #                      idempotency_key: 'partner-order-123')
     def place_order(account_id, order, idempotency_key:, broker: nil)
       body = order_command(order, broker)
