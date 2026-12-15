@@ -71,7 +71,7 @@ module FinaticServer
       return_type = opts[:debug_return_type] || 'FDXWebhookSubscriptionEnvelope'
 
       # auth_names
-      auth_names = opts[:debug_auth_names] || ['FinaticSession']
+      auth_names = opts[:debug_auth_names] || ['FinaticSession', 'FinaticSessionBearer']
 
       new_options = opts.merge(
         :operation => :"WebhooksApi.create_webhook_subscription",
@@ -251,7 +251,7 @@ module FinaticServer
       return_type = opts[:debug_return_type] || 'FDXWebhookSubscriptionListEnvelope'
 
       # auth_names
-      auth_names = opts[:debug_auth_names] || ['FinaticSession']
+      auth_names = opts[:debug_auth_names] || ['FinaticSession', 'FinaticSessionBearer']
 
       new_options = opts.merge(
         :operation => :"WebhooksApi.list_webhook_subscriptions",
@@ -317,7 +317,7 @@ module FinaticServer
       return_type = opts[:debug_return_type] || 'FDXWebhookSubscriptionEnvelope'
 
       # auth_names
-      auth_names = opts[:debug_auth_names] || ['FinaticSession']
+      auth_names = opts[:debug_auth_names] || ['FinaticSession', 'FinaticSessionBearer']
 
       new_options = opts.merge(
         :operation => :"WebhooksApi.revoke_webhook_subscription",
@@ -394,7 +394,7 @@ module FinaticServer
       return_type = opts[:debug_return_type] || 'FDXWebhookSubscriptionEnvelope'
 
       # auth_names
-      auth_names = opts[:debug_auth_names] || ['FinaticSession']
+      auth_names = opts[:debug_auth_names] || ['FinaticSession', 'FinaticSessionBearer']
 
       new_options = opts.merge(
         :operation => :"WebhooksApi.update_webhook_subscription",

@@ -22,6 +22,8 @@ module FinaticServer
     # Session expiration time
     attr_accessor :expires_at
 
+    attr_accessor :mt_ingest_origin
+
     # True when a valid provisional user_id was applied: trading/data may proceed, but portal connection-management still requires link-user / OTP step-up.
     attr_accessor :portal_connection_management_pending
 
@@ -63,6 +65,7 @@ module FinaticServer
       {
         :'company_id' => :'company_id',
         :'expires_at' => :'expires_at',
+        :'mt_ingest_origin' => :'mt_ingest_origin',
         :'portal_connection_management_pending' => :'portal_connection_management_pending',
         :'provided_user_id_rejected' => :'provided_user_id_rejected',
         :'session_id' => :'session_id',
@@ -86,6 +89,7 @@ module FinaticServer
       {
         :'company_id' => :'String',
         :'expires_at' => :'Time',
+        :'mt_ingest_origin' => :'String',
         :'portal_connection_management_pending' => :'Boolean',
         :'provided_user_id_rejected' => :'Boolean',
         :'session_id' => :'String',
@@ -97,6 +101,7 @@ module FinaticServer
     # List of attributes with nullable: true
     def self.openapi_nullable
       Set.new([
+        :'mt_ingest_origin',
         :'user_id'
       ])
     end
@@ -127,6 +132,10 @@ module FinaticServer
         self.expires_at = attributes[:'expires_at']
       else
         self.expires_at = nil
+      end
+
+      if attributes.key?(:'mt_ingest_origin')
+        self.mt_ingest_origin = attributes[:'mt_ingest_origin']
       end
 
       if attributes.key?(:'portal_connection_management_pending')
@@ -240,6 +249,7 @@ module FinaticServer
       self.class == o.class &&
           company_id == o.company_id &&
           expires_at == o.expires_at &&
+          mt_ingest_origin == o.mt_ingest_origin &&
           portal_connection_management_pending == o.portal_connection_management_pending &&
           provided_user_id_rejected == o.provided_user_id_rejected &&
           session_id == o.session_id &&
@@ -256,7 +266,7 @@ module FinaticServer
     # Calculates hash code according to all attributes.
     # @return [Integer] Hash code
     def hash
-      [company_id, expires_at, portal_connection_management_pending, provided_user_id_rejected, session_id, status, user_id].hash
+      [company_id, expires_at, mt_ingest_origin, portal_connection_management_pending, provided_user_id_rejected, session_id, status, user_id].hash
     end
 
     # Builds the object from hash

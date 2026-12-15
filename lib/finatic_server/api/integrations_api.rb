@@ -19,10 +19,84 @@ module FinaticServer
     def initialize(api_client = ApiClient.default)
       @api_client = api_client
     end
+    # Get Public Order Schema
+    # Return a broker's order schema and examples without authentication.  Same developer-facing schema as ``GET /api/v1/accounts/{accountId}/ order-schemas``, plus order types, time in force values, required fields and validated example bodies per asset type. It is broker-wide: a connected account can be narrower (see ``accountScope``). Every broker and asset class the public catalog lists with trading is served.
+    # @param broker [String] Integration id, e.g. robinhood or tasty_trade.
+    # @param [Hash] opts the optional parameters
+    # @option opts [String] :action Order action the schema describes. (default to 'place')
+    # @option opts [String] :asset_type Only this asset type, e.g. equity_option (place only).
+    # @return [ObjectEnvelope]
+    def get_public_order_schema(broker, opts = {})
+      data, _status_code, _headers = get_public_order_schema_with_http_info(broker, opts)
+      data
+    end
+
+    # Get Public Order Schema
+    # Return a broker&#39;s order schema and examples without authentication.  Same developer-facing schema as &#x60;&#x60;GET /api/v1/accounts/{accountId}/ order-schemas&#x60;&#x60;, plus order types, time in force values, required fields and validated example bodies per asset type. It is broker-wide: a connected account can be narrower (see &#x60;&#x60;accountScope&#x60;&#x60;). Every broker and asset class the public catalog lists with trading is served.
+    # @param broker [String] Integration id, e.g. robinhood or tasty_trade.
+    # @param [Hash] opts the optional parameters
+    # @option opts [String] :action Order action the schema describes. (default to 'place')
+    # @option opts [String] :asset_type Only this asset type, e.g. equity_option (place only).
+    # @return [Array<(ObjectEnvelope, Integer, Hash)>] ObjectEnvelope data, response status code and response headers
+    def get_public_order_schema_with_http_info(broker, opts = {})
+      if @api_client.config.debugging
+        @api_client.config.logger.debug 'Calling API: IntegrationsApi.get_public_order_schema ...'
+      end
+      # verify the required parameter 'broker' is set
+      if @api_client.config.client_side_validation && broker.nil?
+        fail ArgumentError, "Missing the required parameter 'broker' when calling IntegrationsApi.get_public_order_schema"
+      end
+      allowable_values = ["place", "modify", "cancel"]
+      if @api_client.config.client_side_validation && opts[:'action'] && !allowable_values.include?(opts[:'action'])
+        fail ArgumentError, "invalid value for \"action\", must be one of #{allowable_values}"
+      end
+      # resource path
+      local_var_path = '/api/v1/integrations/{broker}/order-schema'.sub('{' + 'broker' + '}', CGI.escape(broker.to_s))
+
+      # query parameters
+      query_params = opts[:query_params] || {}
+      query_params[:'action'] = opts[:'action'] if !opts[:'action'].nil?
+      query_params[:'assetType'] = opts[:'asset_type'] if !opts[:'asset_type'].nil?
+
+      # header parameters
+      header_params = opts[:header_params] || {}
+      # HTTP header 'Accept' (if needed)
+      header_params['Accept'] = @api_client.select_header_accept(['application/json']) unless header_params['Accept']
+
+      # form parameters
+      form_params = opts[:form_params] || {}
+
+      # http body (model)
+      post_body = opts[:debug_body]
+
+      # return_type
+      return_type = opts[:debug_return_type] || 'ObjectEnvelope'
+
+      # auth_names
+      auth_names = opts[:debug_auth_names] || []
+
+      new_options = opts.merge(
+        :operation => :"IntegrationsApi.get_public_order_schema",
+        :header_params => header_params,
+        :query_params => query_params,
+        :form_params => form_params,
+        :body => post_body,
+        :auth_names => auth_names,
+        :return_type => return_type
+      )
+
+      data, status_code, headers = @api_client.call_api(:GET, local_var_path, new_options)
+      if @api_client.config.debugging
+        @api_client.config.logger.debug "API called: IntegrationsApi#get_public_order_schema\nData: #{data.inspect}\nStatus code: #{status_code}\nHeaders: #{headers}"
+      end
+      return data, status_code, headers
+    end
+
     # List Public Integrations
     # Return public capability and health metadata without authentication.
     # @param [Hash] opts the optional parameters
     # @option opts [CatalogEnvironment] :environment Finatic catalog environment.
+    # @option opts [Array<String>] :if_none_match 
     # @return [PublicIntegrationCatalogEnvelope]
     def list_integrations(opts = {})
       data, _status_code, _headers = list_integrations_with_http_info(opts)
@@ -33,6 +107,7 @@ module FinaticServer
     # Return public capability and health metadata without authentication.
     # @param [Hash] opts the optional parameters
     # @option opts [CatalogEnvironment] :environment Finatic catalog environment.
+    # @option opts [Array<String>] :if_none_match 
     # @return [Array<(PublicIntegrationCatalogEnvelope, Integer, Hash)>] PublicIntegrationCatalogEnvelope data, response status code and response headers
     def list_integrations_with_http_info(opts = {})
       if @api_client.config.debugging
@@ -49,6 +124,7 @@ module FinaticServer
       header_params = opts[:header_params] || {}
       # HTTP header 'Accept' (if needed)
       header_params['Accept'] = @api_client.select_header_accept(['application/json']) unless header_params['Accept']
+      header_params[:'if-none-match'] = @api_client.build_collection_param(opts[:'if_none_match'], :csv) if !opts[:'if_none_match'].nil?
 
       # form parameters
       form_params = opts[:form_params] || {}
