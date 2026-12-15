@@ -224,7 +224,7 @@ module FinaticServer
       return false unless environment_validator.valid?(@environment)
       return false if @event_id.nil?
       return false if @event_type.nil?
-      event_type_validator = EnumAttributeValidator.new('String', ["account.grant.created", "account.grant.updated", "account.grant.revoked", "account.sync.started", "account.sync.succeeded", "account.sync.failed", "account.balance.updated", "account.position.updated", "account.transaction.created", "account.orders.updated", "account.transactions.updated", "order.created", "order.updated", "order.filled", "order.fill.created", "order.cancelled", "order.rejected", "connection.reauth.required"])
+      event_type_validator = EnumAttributeValidator.new('String', ["account.grant.created", "account.grant.updated", "account.grant.revoked", "account.sync.started", "account.sync.succeeded", "account.sync.failed", "account.balance.updated", "account.position.updated", "account.transaction.created", "account.orders.updated", "account.transactions.updated", "order.created", "order.updated", "order.filled", "order.fill.created", "order.cancelled", "order.rejected", "connection.reauth.required", "user.merged"])
       return false unless event_type_validator.valid?(@event_type)
       return false if @resource.nil?
       schema_version_validator = EnumAttributeValidator.new('String', ["v1"])
@@ -275,7 +275,7 @@ module FinaticServer
     # Custom attribute writer method checking allowed values (enum).
     # @param [Object] event_type Object to be assigned
     def event_type=(event_type)
-      validator = EnumAttributeValidator.new('String', ["account.grant.created", "account.grant.updated", "account.grant.revoked", "account.sync.started", "account.sync.succeeded", "account.sync.failed", "account.balance.updated", "account.position.updated", "account.transaction.created", "account.orders.updated", "account.transactions.updated", "order.created", "order.updated", "order.filled", "order.fill.created", "order.cancelled", "order.rejected", "connection.reauth.required"])
+      validator = EnumAttributeValidator.new('String', ["account.grant.created", "account.grant.updated", "account.grant.revoked", "account.sync.started", "account.sync.succeeded", "account.sync.failed", "account.balance.updated", "account.position.updated", "account.transaction.created", "account.orders.updated", "account.transactions.updated", "order.created", "order.updated", "order.filled", "order.fill.created", "order.cancelled", "order.rejected", "connection.reauth.required", "user.merged"])
       unless validator.valid?(event_type)
         fail ArgumentError, "invalid value for \"event_type\", must be one of #{validator.allowable_values}."
       end

@@ -16,8 +16,8 @@ module Helpers
   end
 
   # A Client whose Faraday stack ends in the test adapter (retry middleware included).
-  def stub_client(stubs, **opts)
-    FinaticServer::Client.new(api_key: 'key_123', base_url: 'https://api.test', max_retries: 0, **opts) do |config|
+  def stub_client(stubs, api_key: 'key_123', **opts)
+    FinaticServer::Client.new(api_key: api_key, base_url: 'https://api.test', max_retries: 0, **opts) do |config|
       config.configure_faraday_connection { |conn| conn.adapter :test, stubs }
     end
   end

@@ -40,6 +40,8 @@ module FinaticServer
 
     attr_accessor :lookback_days
 
+    attr_accessor :requirements_unmet
+
     attr_accessor :revoked_at
 
     attr_accessor :status
@@ -61,6 +63,7 @@ module FinaticServer
         :'expires_at' => :'expiresAt',
         :'id' => :'id',
         :'lookback_days' => :'lookbackDays',
+        :'requirements_unmet' => :'requirementsUnmet',
         :'revoked_at' => :'revokedAt',
         :'status' => :'status',
         :'updated_at' => :'updatedAt'
@@ -92,6 +95,7 @@ module FinaticServer
         :'expires_at' => :'Time',
         :'id' => :'String',
         :'lookback_days' => :'Integer',
+        :'requirements_unmet' => :'Array<String>',
         :'revoked_at' => :'Time',
         :'status' => :'String',
         :'updated_at' => :'Time'
@@ -106,6 +110,7 @@ module FinaticServer
         :'created_at',
         :'expires_at',
         :'lookback_days',
+        :'requirements_unmet',
         :'revoked_at',
         :'updated_at'
       ])
@@ -187,6 +192,12 @@ module FinaticServer
 
       if attributes.key?(:'lookback_days')
         self.lookback_days = attributes[:'lookback_days']
+      end
+
+      if attributes.key?(:'requirements_unmet')
+        if (value = attributes[:'requirements_unmet']).is_a?(Array)
+          self.requirements_unmet = value
+        end
       end
 
       if attributes.key?(:'revoked_at')
@@ -341,6 +352,7 @@ module FinaticServer
           expires_at == o.expires_at &&
           id == o.id &&
           lookback_days == o.lookback_days &&
+          requirements_unmet == o.requirements_unmet &&
           revoked_at == o.revoked_at &&
           status == o.status &&
           updated_at == o.updated_at
@@ -355,7 +367,7 @@ module FinaticServer
     # Calculates hash code according to all attributes.
     # @return [Integer] Hash code
     def hash
-      [broker_account_id, broker_id, can_read, can_trade, company_account_id, consent_id, consented_at, created_at, data_clusters, expires_at, id, lookback_days, revoked_at, status, updated_at].hash
+      [broker_account_id, broker_id, can_read, can_trade, company_account_id, consent_id, consented_at, created_at, data_clusters, expires_at, id, lookback_days, requirements_unmet, revoked_at, status, updated_at].hash
     end
 
     # Builds the object from hash

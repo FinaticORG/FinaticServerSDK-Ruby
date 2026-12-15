@@ -27,16 +27,27 @@ module FinaticServer
     attr_reader :api_client, :environment
 
     # api_key: company API key. environment: "live" or "sandbox" (Finatic
-    # synthetic data, fntc_sandbox_ keys; broker paper accounts stay live).
+    # synthetic data; broker paper accounts stay live). When omitted it is taken
+    # from FINATIC_API_ENVIRONMENT, else inferred from the key (fntc_sandbox_
+    # keys are sandbox), else live. An explicit value always wins.
     # max_retries: retries after the first attempt (default 3, or
     # FINATIC_MAX_RETRIES; 0 disables). configure: optional block receiving
     # the FinaticServer::Configuration (adapters, logging, timeouts).
+    def self.resolve_environment(api_key, explicit = nil)
+      return explicit.to_s if explicit && !explicit.to_s.empty?
+
+      from_env = ENV['FINATIC_API_ENVIRONMENT']
+      return from_env if ENVIRONMENTS.include?(from_env)
+
+      api_key.to_s.start_with?('fntc_sandbox_') ? 'sandbox' : 'live'
+    end
+
     def initialize(api_key:, base_url: DEFAULT_BASE_URL, environment: nil, max_retries: nil, &configure)
       if environment && !ENVIRONMENTS.include?(environment.to_s)
         raise ArgumentError, "environment must be one of #{ENVIRONMENTS.join(', ')}"
       end
 
-      @environment = environment&.to_s
+      @environment = self.class.resolve_environment(api_key, environment)
       config = Configuration.new
       uri = URI.parse(base_url)
       config.scheme = uri.scheme
@@ -48,10 +59,10 @@ module FinaticServer
       configure&.call(config)
       @api_client = ApiClient.new(config)
       @api_client.user_agent = SDK_HEADER_VALUE
-      @api_client.default_headers['X-Finatic-Environment'] = @environment if @environment
+      @api_client.default_headers['X-Finatic-Environment'] = @environment
     end
 
-    %w[AccountGrantsApi AccountsApi IntegrationsApi SessionApi SessionsApi UserLifecycleApi WebhooksApi].each do |name|
+    %w[AccountGrantsApi AccountsApi CompanyApi IntegrationsApi RealtimeApi SessionApi SessionsApi UserLifecycleApi WebhooksApi].each do |name|
       reader = name.sub(/Api\z/, '').gsub(/([a-z])([A-Z])/, '\1_\2').downcase + '_api'
       define_method(reader) do
         @apis ||= {}

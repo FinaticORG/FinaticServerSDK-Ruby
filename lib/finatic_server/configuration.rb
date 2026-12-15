@@ -262,6 +262,13 @@ module FinaticServer
             key: 'x-session-id',
             value: api_key_with_prefix('x-session-id')
           },
+        'FinaticSessionBearer' =>
+          {
+            type: 'bearer',
+            in: 'header',
+            key: 'Authorization',
+            value: "Bearer #{access_token_with_refresh}"
+          },
       }
     end
 
