@@ -31,6 +31,11 @@ module FinaticServer
 
     attr_accessor :metrics
 
+    # Series days that include reconstructed values.
+    attr_accessor :reconstructed_days
+
+    attr_accessor :reconstructed_until
+
     # Every day in the requested range within coverage.
     attr_accessor :series
 
@@ -43,6 +48,8 @@ module FinaticServer
         :'currency' => :'currency',
         :'groups' => :'groups',
         :'metrics' => :'metrics',
+        :'reconstructed_days' => :'reconstructedDays',
+        :'reconstructed_until' => :'reconstructedUntil',
         :'series' => :'series'
       }
     end
@@ -66,6 +73,8 @@ module FinaticServer
         :'currency' => :'String',
         :'groups' => :'Array<ValueHistoryGroup>',
         :'metrics' => :'ValueHistoryMetrics',
+        :'reconstructed_days' => :'Integer',
+        :'reconstructed_until' => :'Date',
         :'series' => :'Array<ValueHistoryPoint>'
       }
     end
@@ -75,6 +84,7 @@ module FinaticServer
       Set.new([
         :'currency',
         :'groups',
+        :'reconstructed_until',
       ])
     end
 
@@ -130,6 +140,16 @@ module FinaticServer
         self.metrics = attributes[:'metrics']
       else
         self.metrics = nil
+      end
+
+      if attributes.key?(:'reconstructed_days')
+        self.reconstructed_days = attributes[:'reconstructed_days']
+      else
+        self.reconstructed_days = 0
+      end
+
+      if attributes.key?(:'reconstructed_until')
+        self.reconstructed_until = attributes[:'reconstructed_until']
       end
 
       if attributes.key?(:'series')
@@ -242,6 +262,8 @@ module FinaticServer
           currency == o.currency &&
           groups == o.groups &&
           metrics == o.metrics &&
+          reconstructed_days == o.reconstructed_days &&
+          reconstructed_until == o.reconstructed_until &&
           series == o.series
     end
 
@@ -254,7 +276,7 @@ module FinaticServer
     # Calculates hash code according to all attributes.
     # @return [Integer] Hash code
     def hash
-      [account_ids, coverage_end, coverage_start, currency, groups, metrics, series].hash
+      [account_ids, coverage_end, coverage_start, currency, groups, metrics, reconstructed_days, reconstructed_until, series].hash
     end
 
     # Builds the object from hash

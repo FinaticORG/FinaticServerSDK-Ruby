@@ -19,6 +19,8 @@ module FinaticServer
 
     attr_accessor :by_symbol
 
+    attr_accessor :coverage
+
     attr_accessor :currency
 
     attr_accessor :fees
@@ -28,7 +30,6 @@ module FinaticServer
     # Net realized P&L of instruments whose history is incomplete (not reconciled); not included in realizedPnl.
     attr_accessor :partial_realized_pnl
 
-    # Net realized P&L of reconciled instruments in the period.
     attr_accessor :realized_pnl
 
     attr_accessor :stats
@@ -41,6 +42,7 @@ module FinaticServer
       {
         :'by_period' => :'byPeriod',
         :'by_symbol' => :'bySymbol',
+        :'coverage' => :'coverage',
         :'currency' => :'currency',
         :'fees' => :'fees',
         :'gross_realized_pnl' => :'grossRealizedPnl',
@@ -66,6 +68,7 @@ module FinaticServer
       {
         :'by_period' => :'Array<PeriodRealizedPnl>',
         :'by_symbol' => :'Array<SymbolRealizedPnl>',
+        :'coverage' => :'RealizedPnlCoverage',
         :'currency' => :'String',
         :'fees' => :'Float',
         :'gross_realized_pnl' => :'Float',
@@ -79,7 +82,11 @@ module FinaticServer
     # List of attributes with nullable: true
     def self.openapi_nullable
       Set.new([
+        :'coverage',
         :'currency',
+        :'fees',
+        :'gross_realized_pnl',
+        :'realized_pnl',
       ])
     end
 
@@ -113,6 +120,10 @@ module FinaticServer
         end
       else
         self.by_symbol = nil
+      end
+
+      if attributes.key?(:'coverage')
+        self.coverage = attributes[:'coverage']
       end
 
       if attributes.key?(:'currency')
@@ -173,20 +184,8 @@ module FinaticServer
         invalid_properties.push('invalid value for "by_symbol", by_symbol cannot be nil.')
       end
 
-      if @fees.nil?
-        invalid_properties.push('invalid value for "fees", fees cannot be nil.')
-      end
-
-      if @gross_realized_pnl.nil?
-        invalid_properties.push('invalid value for "gross_realized_pnl", gross_realized_pnl cannot be nil.')
-      end
-
       if @partial_realized_pnl.nil?
         invalid_properties.push('invalid value for "partial_realized_pnl", partial_realized_pnl cannot be nil.')
-      end
-
-      if @realized_pnl.nil?
-        invalid_properties.push('invalid value for "realized_pnl", realized_pnl cannot be nil.')
       end
 
       if @stats.nil?
@@ -206,10 +205,7 @@ module FinaticServer
       warn '[DEPRECATED] the `valid?` method is obsolete'
       return false if @by_period.nil?
       return false if @by_symbol.nil?
-      return false if @fees.nil?
-      return false if @gross_realized_pnl.nil?
       return false if @partial_realized_pnl.nil?
-      return false if @realized_pnl.nil?
       return false if @stats.nil?
       return false if @trades.nil?
       true
@@ -236,26 +232,6 @@ module FinaticServer
     end
 
     # Custom attribute writer method with validation
-    # @param [Object] fees Value to be assigned
-    def fees=(fees)
-      if fees.nil?
-        fail ArgumentError, 'fees cannot be nil'
-      end
-
-      @fees = fees
-    end
-
-    # Custom attribute writer method with validation
-    # @param [Object] gross_realized_pnl Value to be assigned
-    def gross_realized_pnl=(gross_realized_pnl)
-      if gross_realized_pnl.nil?
-        fail ArgumentError, 'gross_realized_pnl cannot be nil'
-      end
-
-      @gross_realized_pnl = gross_realized_pnl
-    end
-
-    # Custom attribute writer method with validation
     # @param [Object] partial_realized_pnl Value to be assigned
     def partial_realized_pnl=(partial_realized_pnl)
       if partial_realized_pnl.nil?
@@ -263,16 +239,6 @@ module FinaticServer
       end
 
       @partial_realized_pnl = partial_realized_pnl
-    end
-
-    # Custom attribute writer method with validation
-    # @param [Object] realized_pnl Value to be assigned
-    def realized_pnl=(realized_pnl)
-      if realized_pnl.nil?
-        fail ArgumentError, 'realized_pnl cannot be nil'
-      end
-
-      @realized_pnl = realized_pnl
     end
 
     # Custom attribute writer method with validation
@@ -302,6 +268,7 @@ module FinaticServer
       self.class == o.class &&
           by_period == o.by_period &&
           by_symbol == o.by_symbol &&
+          coverage == o.coverage &&
           currency == o.currency &&
           fees == o.fees &&
           gross_realized_pnl == o.gross_realized_pnl &&
@@ -320,7 +287,7 @@ module FinaticServer
     # Calculates hash code according to all attributes.
     # @return [Integer] Hash code
     def hash
-      [by_period, by_symbol, currency, fees, gross_realized_pnl, partial_realized_pnl, realized_pnl, stats, trades].hash
+      [by_period, by_symbol, coverage, currency, fees, gross_realized_pnl, partial_realized_pnl, realized_pnl, stats, trades].hash
     end
 
     # Builds the object from hash

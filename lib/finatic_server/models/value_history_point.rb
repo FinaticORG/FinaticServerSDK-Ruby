@@ -42,6 +42,9 @@ module FinaticServer
     # True when an expected account (one that contributed before and was not removed) has no value that day, observed or carried. totalValue is then null and returns, drawdown and volatility skip the day. Charts should show a gap or a marked partial segment, never a drop.
     attr_accessor :partial
 
+    # True when the point includes reconstructed values (source is reconstructed or mixed). Charts should mark these days.
+    attr_accessor :reconstructed
+
     # Accounts removed that day (connection revoked or being deleted, or account closed). They leave the expected set.
     attr_accessor :removed_accounts
 
@@ -88,6 +91,7 @@ module FinaticServer
         :'net_external_flows' => :'netExternalFlows',
         :'observed_total_value' => :'observedTotalValue',
         :'partial' => :'partial',
+        :'reconstructed' => :'reconstructed',
         :'removed_accounts' => :'removedAccounts',
         :'removed_value' => :'removedValue',
         :'source' => :'source',
@@ -119,6 +123,7 @@ module FinaticServer
         :'net_external_flows' => :'Float',
         :'observed_total_value' => :'Float',
         :'partial' => :'Boolean',
+        :'reconstructed' => :'Boolean',
         :'removed_accounts' => :'Integer',
         :'removed_value' => :'Float',
         :'source' => :'String',
@@ -213,6 +218,12 @@ module FinaticServer
         self.partial = attributes[:'partial']
       else
         self.partial = false
+      end
+
+      if attributes.key?(:'reconstructed')
+        self.reconstructed = attributes[:'reconstructed']
+      else
+        self.reconstructed = false
       end
 
       if attributes.key?(:'removed_accounts')
@@ -316,6 +327,7 @@ module FinaticServer
           net_external_flows == o.net_external_flows &&
           observed_total_value == o.observed_total_value &&
           partial == o.partial &&
+          reconstructed == o.reconstructed &&
           removed_accounts == o.removed_accounts &&
           removed_value == o.removed_value &&
           source == o.source &&
@@ -332,7 +344,7 @@ module FinaticServer
     # Calculates hash code according to all attributes.
     # @return [Integer] Hash code
     def hash
-      [accounts, buying_power, carried_accounts, cash, date, missing_account_ids, missing_accounts, net_external_flows, observed_total_value, partial, removed_accounts, removed_value, source, source_synced_at, total_value].hash
+      [accounts, buying_power, carried_accounts, cash, date, missing_account_ids, missing_accounts, net_external_flows, observed_total_value, partial, reconstructed, removed_accounts, removed_value, source, source_synced_at, total_value].hash
     end
 
     # Builds the object from hash

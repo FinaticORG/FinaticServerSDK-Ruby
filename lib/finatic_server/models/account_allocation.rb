@@ -25,6 +25,13 @@ module FinaticServer
 
     attr_accessor :scope
 
+    attr_accessor :total_currency
+
+    attr_accessor :total_value
+
+    # Total value per currency (key 'unknown' when the broker gave none); null for a partial currency. Never converted or added across currencies.
+    attr_accessor :total_value_by_currency
+
     class EnumAttributeValidator
       attr_reader :datatype
       attr_reader :allowable_values
@@ -53,7 +60,10 @@ module FinaticServer
         :'as_of_date' => :'asOfDate',
         :'currencies' => :'currencies',
         :'oldest_snapshot_date' => :'oldestSnapshotDate',
-        :'scope' => :'scope'
+        :'scope' => :'scope',
+        :'total_currency' => :'totalCurrency',
+        :'total_value' => :'totalValue',
+        :'total_value_by_currency' => :'totalValueByCurrency'
       }
     end
 
@@ -73,7 +83,10 @@ module FinaticServer
         :'as_of_date' => :'Date',
         :'currencies' => :'Array<CurrencyAllocation>',
         :'oldest_snapshot_date' => :'Date',
-        :'scope' => :'String'
+        :'scope' => :'String',
+        :'total_currency' => :'String',
+        :'total_value' => :'Float',
+        :'total_value_by_currency' => :'Hash<String, TotalvaluebycurrencyValue>'
       }
     end
 
@@ -81,6 +94,8 @@ module FinaticServer
     def self.openapi_nullable
       Set.new([
         :'oldest_snapshot_date',
+        :'total_currency',
+        :'total_value',
       ])
     end
 
@@ -124,6 +139,20 @@ module FinaticServer
         self.scope = attributes[:'scope']
       else
         self.scope = nil
+      end
+
+      if attributes.key?(:'total_currency')
+        self.total_currency = attributes[:'total_currency']
+      end
+
+      if attributes.key?(:'total_value')
+        self.total_value = attributes[:'total_value']
+      end
+
+      if attributes.key?(:'total_value_by_currency')
+        if (value = attributes[:'total_value_by_currency']).is_a?(Hash)
+          self.total_value_by_currency = value
+        end
       end
     end
 
@@ -197,7 +226,10 @@ module FinaticServer
           as_of_date == o.as_of_date &&
           currencies == o.currencies &&
           oldest_snapshot_date == o.oldest_snapshot_date &&
-          scope == o.scope
+          scope == o.scope &&
+          total_currency == o.total_currency &&
+          total_value == o.total_value &&
+          total_value_by_currency == o.total_value_by_currency
     end
 
     # @see the `==` method
@@ -209,7 +241,7 @@ module FinaticServer
     # Calculates hash code according to all attributes.
     # @return [Integer] Hash code
     def hash
-      [as_of_date, currencies, oldest_snapshot_date, scope].hash
+      [as_of_date, currencies, oldest_snapshot_date, scope, total_currency, total_value, total_value_by_currency].hash
     end
 
     # Builds the object from hash
