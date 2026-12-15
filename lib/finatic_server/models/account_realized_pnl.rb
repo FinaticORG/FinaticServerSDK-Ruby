@@ -164,7 +164,7 @@ module FinaticServer
       if attributes.key?(:'basis_notice')
         self.basis_notice = attributes[:'basis_notice']
       else
-        self.basis_notice = 'Estimate computed by Finatic from the fills we hold (FIFO), not a broker-reported figure. Instruments whose fills do not reconcile with the broker's position (quantity and cost basis) are excluded from the totals and listed in coverage.unreconciledInstruments.'
+        self.basis_notice = 'Estimate computed by Finatic from the fills we hold (FIFO), not a broker-reported figure. Instruments whose fills do not reconcile with the broker\'s position (quantity and cost basis) are excluded from the totals and listed in coverage.unreconciledInstruments.'
       end
 
       if attributes.key?(:'complete')
