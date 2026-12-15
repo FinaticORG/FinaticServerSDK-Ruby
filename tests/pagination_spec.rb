@@ -31,7 +31,7 @@ RSpec.describe 'FinaticServer::Client pagination' do
     calls = 0
     stubs.get('/api/v1/accounts/acct_1/transactions') do
       calls += 1
-      json_response(200, envelope([{ id: 't' }], has_more: true, next_page_token: 'same'))
+      json_response(200, envelope([{ id: 't', accountId: 'acct_1', transactionType: 'BUY', transactionDate: '2026-12-01T00:00:00Z', transactionAmount: 1.5, unitCode: 'USD', status: 'POSTED' }], has_more: true, next_page_token: 'same'))
     end
     expect(client.each_transaction('acct_1').to_a.size).to eq(2)
     expect(calls).to eq(2)
@@ -54,7 +54,7 @@ RSpec.describe 'FinaticServer::Client pagination' do
   it 'iterates account resources and balances, honoring early break' do
     stubs.get('/api/v1/accounts/acct_1/lots') { json_response(200, envelope([{ id: 1 }], has_more: false)) }
     stubs.get('/api/v1/accounts/acct_1/balances') do
-      json_response(200, envelope([{ a: 1 }, { a: 2 }], has_more: true, next_page_token: 'n'))
+      json_response(200, envelope([{ balanceId: 'b1', accountId: 'acct_1', balanceType: 'CASH' }, { balanceId: 'b2', accountId: 'acct_1', balanceType: 'CASH' }], has_more: true, next_page_token: 'n'))
     end
     expect(client.each_account_resource('acct_1', 'lots').to_a).to eq([{ 'id' => 1 }])
     rows = []

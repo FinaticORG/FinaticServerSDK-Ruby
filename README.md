@@ -39,8 +39,9 @@ client.each_position(account_id) { |position| puts position.security_id }
 Runnable versions: [`examples/quickstart.rb`](examples/quickstart.rb) and
 [`examples/webhook.ru`](examples/webhook.ru).
 
-`environment: 'sandbox'` selects Finatic synthetic data (`fntc_sandbox_`
-keys). Broker paper/sim accounts stay `live`.
+The environment is inferred from the key: `fntc_sandbox_` keys use Finatic
+synthetic data (`sandbox`), everything else is `live`. The `environment:` option
+or `FINATIC_API_ENVIRONMENT` overrides this. Broker paper/sim accounts stay `live`.
 
 ## Auth model
 

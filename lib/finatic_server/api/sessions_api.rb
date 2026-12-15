@@ -86,7 +86,7 @@ module FinaticServer
     end
 
     # Create Session
-    # Create an account-first v1 session from a company API key.
+    # Create an account-first v1 session from a company or personal API key.  A personal API key opens a session over its owner's own accounts only (``userId`` may be omitted or must be the owner). Every request on that session re-checks the key, and order routes apply its trading settings.
     # @param [Hash] opts the optional parameters
     # @option opts [FinaticEnvironment] :x_finatic_environment Select the Finatic environment for account-first v1 calls. Defaults to the API-key environment when omitted.
     # @option opts [CreateSessionRequest] :create_session_request 
@@ -97,7 +97,7 @@ module FinaticServer
     end
 
     # Create Session
-    # Create an account-first v1 session from a company API key.
+    # Create an account-first v1 session from a company or personal API key.  A personal API key opens a session over its owner&#39;s own accounts only (&#x60;&#x60;userId&#x60;&#x60; may be omitted or must be the owner). Every request on that session re-checks the key, and order routes apply its trading settings.
     # @param [Hash] opts the optional parameters
     # @option opts [FinaticEnvironment] :x_finatic_environment Select the Finatic environment for account-first v1 calls. Defaults to the API-key environment when omitted.
     # @option opts [CreateSessionRequest] :create_session_request 

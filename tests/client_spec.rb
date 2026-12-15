@@ -27,6 +27,37 @@ RSpec.describe FinaticServer::Client do
     end
   end
 
+  describe '.resolve_environment' do
+    around do |example|
+      saved = ENV.delete('FINATIC_API_ENVIRONMENT')
+      example.run
+    ensure
+      saved ? ENV['FINATIC_API_ENVIRONMENT'] = saved : ENV.delete('FINATIC_API_ENVIRONMENT')
+    end
+
+    it 'infers sandbox from the key prefix and defaults to live' do
+      expect(described_class.resolve_environment('fntc_sandbox_abc')).to eq('sandbox')
+      expect(described_class.resolve_environment('fntc_live_abc')).to eq('live')
+      expect(described_class.resolve_environment('key_123')).to eq('live')
+    end
+
+    it 'lets an explicit value or FINATIC_API_ENVIRONMENT override the key' do
+      expect(described_class.resolve_environment('fntc_sandbox_abc', 'live')).to eq('live')
+      expect(described_class.resolve_environment('fntc_live_abc', :sandbox)).to eq('sandbox')
+      ENV['FINATIC_API_ENVIRONMENT'] = 'sandbox'
+      expect(described_class.resolve_environment('fntc_live_abc')).to eq('sandbox')
+    end
+
+    it 'sends the inferred environment header' do
+      stubs.post('/api/v1/session/init') do |env|
+        seen << env
+        json_response(200, envelope(one_time_token: 'ott_1', expires_at: '2026-12-12T12:00:00Z'))
+      end
+      stub_client(stubs, api_key: 'fntc_sandbox_abc').get_token
+      expect(seen.first.request_headers['X-Finatic-Environment']).to eq('sandbox')
+    end
+  end
+
   it 'starts an authenticated session with SDK and environment headers' do
     session_routes(user_id: 'user_1')
     client = stub_client(stubs, environment: 'sandbox')

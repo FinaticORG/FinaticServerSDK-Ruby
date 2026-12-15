@@ -80,6 +80,7 @@ module FinaticServer
     def self.openapi_nullable
       Set.new([
         :'description',
+        :'environment',
       ])
     end
 
@@ -105,8 +106,6 @@ module FinaticServer
 
       if attributes.key?(:'environment')
         self.environment = attributes[:'environment']
-      else
-        self.environment = 'live'
       end
 
       if attributes.key?(:'event_types')

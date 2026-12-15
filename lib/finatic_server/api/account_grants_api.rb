@@ -84,7 +84,7 @@ module FinaticServer
       return_type = opts[:debug_return_type] || 'FDXAccountGrantBatchRevokeResultEnvelope'
 
       # auth_names
-      auth_names = opts[:debug_auth_names] || ['FinaticSession']
+      auth_names = opts[:debug_auth_names] || ['FinaticSession', 'FinaticSessionBearer']
 
       new_options = opts.merge(
         :operation => :"AccountGrantsApi.batch_revoke_account_grants",
@@ -150,7 +150,7 @@ module FinaticServer
       return_type = opts[:debug_return_type] || 'FDXAccountGrantEnvelope'
 
       # auth_names
-      auth_names = opts[:debug_auth_names] || ['FinaticSession']
+      auth_names = opts[:debug_auth_names] || ['FinaticSession', 'FinaticSessionBearer']
 
       new_options = opts.merge(
         :operation => :"AccountGrantsApi.get_account_grant",
@@ -210,7 +210,7 @@ module FinaticServer
       return_type = opts[:debug_return_type] || 'FDXAccountGrantListEnvelope'
 
       # auth_names
-      auth_names = opts[:debug_auth_names] || ['FinaticSession']
+      auth_names = opts[:debug_auth_names] || ['FinaticSession', 'FinaticSessionBearer']
 
       new_options = opts.merge(
         :operation => :"AccountGrantsApi.list_account_grants",
@@ -285,7 +285,7 @@ module FinaticServer
       return_type = opts[:debug_return_type] || 'FDXAccountGrantEnvelope'
 
       # auth_names
-      auth_names = opts[:debug_auth_names] || ['FinaticSession']
+      auth_names = opts[:debug_auth_names] || ['FinaticSession', 'FinaticSessionBearer']
 
       new_options = opts.merge(
         :operation => :"AccountGrantsApi.revoke_account_grant",
@@ -362,7 +362,7 @@ module FinaticServer
       return_type = opts[:debug_return_type] || 'FDXAccountGrantEnvelope'
 
       # auth_names
-      auth_names = opts[:debug_auth_names] || ['FinaticSession']
+      auth_names = opts[:debug_auth_names] || ['FinaticSession', 'FinaticSessionBearer']
 
       new_options = opts.merge(
         :operation => :"AccountGrantsApi.update_account_grant",

@@ -57,6 +57,8 @@ module FinaticServer
 
     attr_accessor :position_updated_at
 
+    attr_accessor :price_source
+
     attr_accessor :quantity
 
     attr_accessor :realized_profit_loss
@@ -104,6 +106,7 @@ module FinaticServer
         :'position_created_at' => :'positionCreatedAt',
         :'position_group_id' => :'positionGroupId',
         :'position_updated_at' => :'positionUpdatedAt',
+        :'price_source' => :'priceSource',
         :'quantity' => :'quantity',
         :'realized_profit_loss' => :'realizedProfitLoss',
         :'realized_profit_loss_percent' => :'realizedProfitLossPercent',
@@ -151,6 +154,7 @@ module FinaticServer
         :'position_created_at' => :'Time',
         :'position_group_id' => :'String',
         :'position_updated_at' => :'Time',
+        :'price_source' => :'String',
         :'quantity' => :'Quantity1',
         :'realized_profit_loss' => :'Realizedprofitloss',
         :'realized_profit_loss_percent' => :'Realizedprofitlosspercent',
@@ -184,6 +188,7 @@ module FinaticServer
         :'position_created_at',
         :'position_group_id',
         :'position_updated_at',
+        :'price_source',
         :'realized_profit_loss',
         :'realized_profit_loss_percent',
         :'realized_profit_loss_with_commission',
@@ -296,6 +301,10 @@ module FinaticServer
 
       if attributes.key?(:'position_updated_at')
         self.position_updated_at = attributes[:'position_updated_at']
+      end
+
+      if attributes.key?(:'price_source')
+        self.price_source = attributes[:'price_source']
       end
 
       if attributes.key?(:'quantity')
@@ -482,6 +491,7 @@ module FinaticServer
           position_created_at == o.position_created_at &&
           position_group_id == o.position_group_id &&
           position_updated_at == o.position_updated_at &&
+          price_source == o.price_source &&
           quantity == o.quantity &&
           realized_profit_loss == o.realized_profit_loss &&
           realized_profit_loss_percent == o.realized_profit_loss_percent &&
@@ -505,7 +515,7 @@ module FinaticServer
     # Calculates hash code according to all attributes.
     # @return [Integer] Hash code
     def hash
-      [account_id, asset_type, average_buy_price, average_sell_price, broker_position_id, connection_id, cost_basis, cost_basis_with_commission, current_price, id, instrument, instrument_key, internal_account_id, market_value, metadata, position_closed_at, position_created_at, position_group_id, position_updated_at, quantity, realized_profit_loss, realized_profit_loss_percent, realized_profit_loss_with_commission, security_id, security_id_type, side, snapshot_date, status, units, unrealized_profit_loss, unrealized_profit_loss_percent].hash
+      [account_id, asset_type, average_buy_price, average_sell_price, broker_position_id, connection_id, cost_basis, cost_basis_with_commission, current_price, id, instrument, instrument_key, internal_account_id, market_value, metadata, position_closed_at, position_created_at, position_group_id, position_updated_at, price_source, quantity, realized_profit_loss, realized_profit_loss_percent, realized_profit_loss_with_commission, security_id, security_id_type, side, snapshot_date, status, units, unrealized_profit_loss, unrealized_profit_loss_percent].hash
     end
 
     # Builds the object from hash

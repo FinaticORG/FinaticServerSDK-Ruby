@@ -24,6 +24,7 @@ module FinaticServer
       "order.filled",
       "order.rejected",
       "order.updated",
+      "user.merged",
     ].freeze
   end
 end
