@@ -37,7 +37,8 @@ module FinaticServer
     end
 
     # error.field, else error.details.field, else the first error.fields[].path,
-    # else the first 422 detail[].loc joined with ".".
+    # else the first error.details.errors[].loc joined with ".", else the first
+    # 422 detail[].loc joined with ".".
     def self.extract_field(error, detail = nil)
       return error['field'] if present?(error['field'])
 
@@ -48,6 +49,11 @@ module FinaticServer
       if fields.is_a?(Array) && fields.first.is_a?(Hash) && present?(fields.first['path'])
         return fields.first['path']
       end
+
+      errors = details.is_a?(Hash) ? details['errors'] : nil
+      first_error = errors.is_a?(Array) ? errors.first : nil
+      loc = first_error.is_a?(Hash) ? first_error['loc'] : nil
+      return loc.join('.') if loc.is_a?(Array) && !loc.empty?
 
       detail ||= error['detail']
       first = detail.is_a?(Array) ? detail.first : nil

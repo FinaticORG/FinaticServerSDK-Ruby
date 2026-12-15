@@ -15,6 +15,12 @@ RSpec.describe FinaticServer::FinaticAPIError do
     expect(err.message).to include('slow down')
   end
 
+  it 'extracts field from the API validation envelope (details.errors[].loc)' do
+    body = '{"trace_id":"t1","error":{"type":"VALIDATION","code":"VALIDATION_ERROR","message":"Invalid order payload for broker: assetType: Field required","status":422,"details":{"errors":[{"type":"missing","loc":["assetType"],"msg":"Field required"}]}}}'
+    err = described_class.from_api_error(api_error(422, body))
+    expect(err).to have_attributes(field: 'assetType', trace_id: 't1', status: 422, code: 'VALIDATION_ERROR')
+  end
+
   it 'extracts field from error.field, details.field, fields[].path and 422 detail[].loc' do
     env = ->(error) { described_class.from_api_error(api_error(422, JSON.generate(error: error, trace_id: 't'))) }
     expect(env.call('message' => 'm', 'field' => 'a', 'details' => { 'field' => 'b' }).field).to eq('a')

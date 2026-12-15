@@ -86,7 +86,7 @@ Hash: provider-specific fields are sent unchanged inside `{"order": ...}`.
 schema = client.accounts_api.get_order_schemas(account_id, 'place')
 key = FinaticServer.new_idempotency_key # keep it with your order record so a retry reuses it
 result = client.place_order(account_id,
-                            { symbol: 'AAPL', quantity: 1, side: 'BUY', type: 'MARKET' },
+                            { symbol: 'AAPL', assetType: 'equity', orderType: 'market', action: 'buy', orderQty: 1, timeInForce: 'day' },
                             idempotency_key: key)
 client.modify_order(account_id, order_id, { limitPrice: '190.10' }, idempotency_key: FinaticServer.new_idempotency_key)
 client.cancel_order(account_id, order_id, idempotency_key: FinaticServer.new_idempotency_key)
@@ -213,6 +213,10 @@ events per subscription. A close of 4400/4403 or a ticket answer of
 400/401/403/404/422 ends in the `:error` status. `status` is one of `:idle`,
 `:connecting`, `:open`, `:reconnecting`, `:closed`, `:error`. Pass
 `socket_factory:` to supply another websocket library.
+
+The default socket uses the `websocket` protocol gem that comes with
+`websocket-client-simple`; it reports a dropped connection (close code 1006) and
+peer close codes, so reconnects work as described above.
 
 ## SDK identification
 

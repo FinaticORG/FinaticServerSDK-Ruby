@@ -12,6 +12,9 @@
 
 require 'json'
 require 'monitor'
+require 'openssl'
+require 'socket'
+require 'timeout'
 require 'uri'
 
 module FinaticServer
@@ -74,7 +77,9 @@ module FinaticServer
       end
     end
 
-    # Default socket factory: websocket-client-simple (optional gem).
+    # Default socket factory. Needs the optional gem `websocket-client-simple`
+    # (it brings the `websocket` protocol gem, which is what is used here: the
+    # simple client itself never reports a dropped connection, nor close codes).
     # Returns an object with send_text(String) and close(code).
     class DefaultSocket
       def self.factory
@@ -87,31 +92,102 @@ module FinaticServer
         ->(url, on_message, on_close) { new(url, on_message, on_close) }
       end
 
-      def initialize(url, on_message, on_close)
-        closed = false
-        finish = lambda do |code|
-          next if closed
+      CONNECT_TIMEOUT = 10
 
-          closed = true
-          on_close.call(code)
-        end
-        @ws = ::WebSocket::Client::Simple.connect(url)
-        @ws.on(:message) do |msg|
-          case msg.type
-          when :text then on_message.call(msg.data.to_s)
-          when :close then finish.call(msg.code || 1005)
-          end
-        end
-        @ws.on(:close) { |_| finish.call(1006) }
-        @ws.on(:error) { |_| finish.call(1006) if @ws.closed? }
+      # Connects in the caller's thread (errors propagate), then reads on a
+      # thread. A closed, reset or failed connection ends in on_close: the
+      # peer's close code, or 1006 for an abnormal end.
+      def initialize(url, on_message, on_close)
+        @on_message = on_message
+        @on_close = on_close
+        @closed = false
+        @write_lock = Mutex.new
+        @state_lock = Mutex.new
+        @version = ::WebSocket::Handshake::Client.new(url: url).version
+        @io = open_io(URI.parse(url))
+        handshake(url)
+        @reader = Thread.new { read_loop }
       end
 
-      def send_text(text) = @ws.send(text)
+      def send_text(text)
+        write(::WebSocket::Frame::Outgoing::Client.new(data: text, type: :text, version: @version).to_s)
+      end
 
       def close(code = 1000)
-        @ws.close
+        return if @closed
+
+        begin
+          write(::WebSocket::Frame::Outgoing::Client.new(data: '', type: :close, code: code,
+                                                           version: @version).to_s)
+        rescue StandardError
+          nil
+        end
+        finish(code)
+      end
+
+      private
+
+      def open_io(uri)
+        tcp = TCPSocket.new(uri.host, uri.port || (uri.scheme == 'wss' ? 443 : 80), connect_timeout: CONNECT_TIMEOUT)
+        return tcp unless %w[wss https].include?(uri.scheme)
+
+        ssl = OpenSSL::SSL::SSLSocket.new(tcp, OpenSSL::SSL::SSLContext.new.tap { |c| c.set_params })
+        ssl.hostname = uri.host
+        ssl.sync_close = true
+        ssl.connect
+        ssl
       rescue StandardError
-        nil
+        tcp&.close
+        raise
+      end
+
+      def handshake(url)
+        hs = ::WebSocket::Handshake::Client.new(url: url)
+        Timeout.timeout(CONNECT_TIMEOUT) do
+          @io.write(hs.to_s)
+          hs << @io.readpartial(4096) until hs.finished?
+        end
+        raise RealtimeError.new('websocket handshake failed', 'handshake') unless hs.valid?
+
+        @leftover = hs.leftovers.to_s
+      rescue StandardError
+        @io.close rescue nil # rubocop:disable Style/RescueModifier
+        raise
+      end
+
+      def read_loop
+        frame = ::WebSocket::Frame::Incoming::Client.new(version: @version)
+        frame << @leftover unless @leftover.empty?
+        loop do
+          while (msg = frame.next)
+            case msg.type
+            when :text then @on_message.call(msg.data.to_s)
+            when :ping then write(::WebSocket::Frame::Outgoing::Client.new(data: msg.data, type: :pong, version: @version).to_s)
+            when :close then return finish(msg.code || 1005)
+            end
+          end
+          frame << @io.readpartial(16_384)
+        end
+      rescue StandardError
+        finish(1006)
+      end
+
+      def write(bytes)
+        @write_lock.synchronize { @io.write(bytes) }
+      end
+
+      # Idempotent; the first caller reports the code and tears down the socket.
+      def finish(code)
+        first = @state_lock.synchronize { !@closed && (@closed = true) }
+        return unless first
+
+        begin
+          @io.close
+        rescue StandardError
+          nil
+        end
+        @reader&.kill unless Thread.current == @reader
+        @on_close.call(code)
       end
     end
 
