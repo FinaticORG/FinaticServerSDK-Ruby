@@ -12,9 +12,10 @@ gem 'finatic_server'
 ```
 
 Requires Ruby 3.1 or newer. Runtime dependencies: `faraday` 2.x,
-`faraday-multipart`, `marcel`.
+`faraday-multipart`, `marcel`. Realtime additionally needs the optional
+`websocket-client-simple` gem.
 
-## Quick start
+## Create a client
 
 ```ruby
 require 'finatic_server'
@@ -39,9 +40,22 @@ client.each_position(account_id) { |position| puts position.security_id }
 Runnable versions: [`examples/quickstart.rb`](examples/quickstart.rb) and
 [`examples/webhook.ru`](examples/webhook.ru).
 
+## Sandbox vs live
+
 The environment is inferred from the key: `fntc_sandbox_` keys use Finatic
 synthetic data (`sandbox`), everything else is `live`. The `environment:` option
 or `FINATIC_API_ENVIRONMENT` overrides this. Broker paper/sim accounts stay `live`.
+
+```ruby
+client = FinaticServer::Client.new(api_key: key)            # fntc_sandbox_... => sandbox, else live
+client.environment                                          # => "sandbox" or "live"
+FinaticServer::Client.new(api_key: key, environment: 'live') # explicit option wins
+```
+
+Precedence: `environment:` option, then `FINATIC_API_ENVIRONMENT`, then the key
+prefix, then `live`. Every request carries `X-Finatic-Environment`.
+Other options: `base_url:`, `max_retries:`, `timeout:` (seconds), and a block
+that receives the `FinaticServer::Configuration` (Faraday adapter, logging).
 
 ## Auth model
 
@@ -63,18 +77,19 @@ Every generated operation is available on the `*_api` readers
 client's configuration, so they authenticate with the current session and
 carry the SDK header, environment and retry policy.
 
-## Trading
+## Place an order (idempotency key)
 
 Fetch the broker schema, then send an idempotent command. The order is a plain
 Hash: provider-specific fields are sent unchanged inside `{"order": ...}`.
 
 ```ruby
 schema = client.accounts_api.get_order_schemas(account_id, 'place')
+key = FinaticServer.new_idempotency_key # keep it with your order record so a retry reuses it
 result = client.place_order(account_id,
                             { symbol: 'AAPL', quantity: 1, side: 'BUY', type: 'MARKET' },
-                            idempotency_key: 'partner-order-123')
-client.modify_order(account_id, order_id, { limitPrice: '190.10' }, idempotency_key: 'partner-mod-1')
-client.cancel_order(account_id, order_id, idempotency_key: 'partner-cancel-1')
+                            idempotency_key: key)
+client.modify_order(account_id, order_id, { limitPrice: '190.10' }, idempotency_key: FinaticServer.new_idempotency_key)
+client.cancel_order(account_id, order_id, idempotency_key: FinaticServer.new_idempotency_key)
 ```
 
 `idempotency_key:` is required, which also makes order commands safe to retry.
@@ -90,7 +105,7 @@ custom theme), `brokers:`, `kind:` (`broker`/`exchange`), `asset_classes:`,
 Wait for the `account.grant.created` webhook (or poll accounts on an active
 session) before account-scoped reads.
 
-## Verify webhook deliveries
+## Verify a webhook
 
 Every delivery carries `Finatic-Signature: sha256=<hex>` (also sent as
 `X-Finatic-Signature`): HMAC-SHA256 of the exact raw request body, keyed with
@@ -134,8 +149,12 @@ Node SDKs).
 ## Errors and retries
 
 The helper methods raise `FinaticServer::FinaticAPIError` (`status`, `code`,
-`message`, `trace_id`, `details`) for API error envelopes and non-2xx
-responses; generated calls raise `FinaticServer::ApiError` with the raw body.
+`message`, `field`, `trace_id`, `details`, `category`, `retry_after`) for API
+error envelopes and non-2xx responses, including network failures and
+non-JSON bodies (then `code` is nil); `field` names the offending request
+field when the API reports one. Generated calls raise
+`FinaticServer::ApiError` with the raw body; convert one with
+`FinaticServer::FinaticAPIError.from_api_error(e)`.
 
 Requests are retried on 429/502/503/504 and connection errors: GET/HEAD/OPTIONS
 always, writes only when they carry an `Idempotency-Key`. Writes without one
@@ -146,17 +165,54 @@ returns the response. Configure with `max_retries:` or `FINATIC_MAX_RETRIES`
 (`FinaticServer::RetryMiddleware`); pass a block to `Client.new` to customize
 the `FinaticServer::Configuration` (adapter, logging, timeouts).
 
-## Pagination
+## Paginate
 
 ```ruby
 client.each_order('acct_123') { |order| puts order.order_id }
 fills = client.each_order_fill('acct_123', 'ord_456').to_a # Enumerator without a block
+
+# Any generated list call, present or future: fetch ONE page per block call.
+client.paginate(limit: 100) { |opts| client.accounts_api.list_orders('acct_123', opts) }
+      .lazy.select { |o| o.status == 'filled' }.first(10)
 ```
 
-`each_order`, `each_position`, `each_balance`, `each_transaction` and
-`each_account_resource` follow `meta.next_page_token`; `each_order_fill`
-follows `meta.next_offset`. Iteration stops on a repeated token or a
-non-advancing offset.
+`client.paginate(mode: :token | :offset, limit:) { |opts| ... }` returns a lazy
+`Enumerator`: pages are fetched as you consume it. The block passes `opts`
+(`:limit` and `:page_token`, or `:offset`) to the generated call and returns
+its envelope. Token mode follows `meta.next_page_token`, offset mode follows
+`meta.next_offset`; iteration stops when `has_more` is false, on a repeated
+token or a non-advancing offset, and an error page raises `FinaticAPIError`.
+`each_order`, `each_position`, `each_balance`, `each_transaction`,
+`each_account_resource` and `each_order_fill` are built on it.
+
+## Realtime (beta)
+
+Realtime is rolling out and may not be enabled on every environment yet. Use
+it for live screens; keep webhooks for your backend and REST for the first load
+and for recovery after a resume gap. It needs a started session (the ticket
+route is session-scoped) and the optional gem `websocket-client-simple`
+(`gem 'websocket-client-simple'` in your Gemfile); without it, the error
+reports `no_websocket`.
+
+```ruby
+client.start_session(user_id: user_id)
+rt = client.realtime
+rt.on_status_change { |status, error| puts "realtime #{status} #{error&.message}" }
+rt.on_error { |error| warn "#{error.code}: #{error.message}" }
+rt.on_resume_gap { |gap| reload_state_through_rest }
+sub = rt.subscribe(events: ['account.orders.updated'], accounts: [account_id]) do |message|
+  puts "#{message.sequence} #{message.event['eventType']}"
+end
+sub.unsubscribe # the socket closes with the last subscription; rt.close also works
+```
+
+A ticket is fetched on every connect; the client pings every 30 seconds (or the
+server's `heartbeatSeconds`), reconnects after two missed pongs with full-jitter
+backoff (0.5 s to 30 s), resumes from the last sequence, and drops duplicate
+events per subscription. A close of 4400/4403 or a ticket answer of
+400/401/403/404/422 ends in the `:error` status. `status` is one of `:idle`,
+`:connecting`, `:open`, `:reconnecting`, `:closed`, `:error`. Pass
+`socket_factory:` to supply another websocket library.
 
 ## SDK identification
 
