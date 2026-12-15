@@ -4,6 +4,8 @@
 require 'finatic_server/sdk_info'
 require 'finatic_server/errors'
 require 'finatic_server/retry_middleware'
+require 'finatic_server/pagination'
+require 'finatic_server/realtime'
 require 'finatic_server/portal'
 require 'finatic_server/webhook_event_types'
 require 'finatic_server/webhooks'

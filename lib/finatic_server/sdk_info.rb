@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 # Hand-written (not generated).
 
+require 'securerandom'
+
 module FinaticServer
   # Identifies this SDK in the X-Finatic-SDK header.
   SDK_NAME = 'finatic_server'
@@ -8,4 +10,9 @@ module FinaticServer
   # SDK versions are in use. It carries no user data.
   SDK_HEADER_NAME = 'X-Finatic-SDK'
   SDK_HEADER_VALUE = "#{SDK_NAME}/#{VERSION}".freeze
+
+  # A random Idempotency-Key for order place/modify/cancel calls.
+  def self.new_idempotency_key
+    SecureRandom.uuid
+  end
 end

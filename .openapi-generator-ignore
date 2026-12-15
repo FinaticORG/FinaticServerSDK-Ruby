@@ -12,3 +12,5 @@ finatic_server.gemspec
 spec/**
 docs/**
 test/**
+lib/finatic_server/pagination.rb
+lib/finatic_server/realtime.rb

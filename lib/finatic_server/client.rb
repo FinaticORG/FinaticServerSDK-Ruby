@@ -31,7 +31,8 @@ module FinaticServer
     # from FINATIC_API_ENVIRONMENT, else inferred from the key (fntc_sandbox_
     # keys are sandbox), else live. An explicit value always wins.
     # max_retries: retries after the first attempt (default 3, or
-    # FINATIC_MAX_RETRIES; 0 disables). configure: optional block receiving
+    # FINATIC_MAX_RETRIES; 0 disables). timeout: request timeout in seconds.
+    # configure: optional block receiving
     # the FinaticServer::Configuration (adapters, logging, timeouts).
     def self.resolve_environment(api_key, explicit = nil)
       return explicit.to_s if explicit && !explicit.to_s.empty?
@@ -42,7 +43,7 @@ module FinaticServer
       api_key.to_s.start_with?('fntc_sandbox_') ? 'sandbox' : 'live'
     end
 
-    def initialize(api_key:, base_url: DEFAULT_BASE_URL, environment: nil, max_retries: nil, &configure)
+    def initialize(api_key:, base_url: DEFAULT_BASE_URL, environment: nil, max_retries: nil, timeout: nil, &configure)
       if environment && !ENVIRONMENTS.include?(environment.to_s)
         raise ArgumentError, "environment must be one of #{ENVIRONMENTS.join(', ')}"
       end
@@ -56,6 +57,7 @@ module FinaticServer
       config.server_index = nil
       config.api_key['x-api-key'] = api_key
       config.use(RetryMiddleware, max_retries: resolve_retries(max_retries))
+      config.timeout = timeout if timeout
       configure&.call(config)
       @api_client = ApiClient.new(config)
       @api_client.user_agent = SDK_HEADER_VALUE
@@ -149,6 +151,17 @@ module FinaticServer
       success_data(call { accounts_api.cancel_order(account_id, order_id, require_key(idempotency_key), opts) })
     end
 
+    # Realtime event stream (beta). Needs a started session: the ticket route is
+    # session-scoped. Options: see Realtime::Client.
+    #
+    #   rt = client.realtime
+    #   sub = rt.subscribe(events: ['account.orders.updated']) { |message| puts message['event']['eventId'] }
+    def realtime(**options)
+      raise FinaticAPIError, 'session not started; call start_session first' if session_id.to_s.empty?
+
+      Realtime::Client.new(ticket_provider: method(:realtime_ticket), **options)
+    end
+
     # Every order of an account (keyset pagination). Returns an Enumerator
     # without a block. limit: page size (API default when nil).
     def each_order(account_id, limit: nil, &block)
@@ -174,24 +187,33 @@ module FinaticServer
 
     # Every fill of an order (offset pagination, limit <= 1000).
     def each_order_fill(account_id, order_id, limit: nil, &block)
-      enum = Enumerator.new do |y|
-        offset = 0
-        loop do
-          opts = {}
-          opts[:limit] = limit if limit
-          opts[:offset] = offset if offset.positive?
-          rows, meta = page(call { accounts_api.list_order_fills(account_id, order_id, opts) })
-          rows.each { |row| y << row }
-          next_offset = meta_value(meta, 'next_offset')
-          break if !meta_value(meta, 'has_more') || !next_offset.is_a?(Integer) || next_offset <= offset
-
-          offset = next_offset
-        end
-      end
+      enum = paginate(mode: :offset, limit: limit) { |opts| accounts_api.list_order_fills(account_id, order_id, opts) }
       block ? enum.each(&block) : enum
     end
 
+    # Generic lazy pagination over ANY generated list call (see
+    # Pagination.paginate). The block fetches one page with the given opts and
+    # returns the envelope; API errors raise FinaticAPIError. Returns a lazy
+    # Enumerator.
+    #
+    #   client.paginate(limit: 100) { |opts| client.accounts_api.list_orders('acct_1', opts) }.first(10)
+    def paginate(mode: :token, limit: nil, &fetch)
+      raise ArgumentError, 'paginate needs a block that fetches one page' unless fetch
+
+      Pagination.paginate(mode: mode, limit: limit) { |opts| call { fetch.call(opts) } }
+    end
+
+    # A fresh random Idempotency-Key for place/modify/cancel.
+    def new_idempotency_key = FinaticServer.new_idempotency_key
+
     private
+
+    def realtime_ticket
+      data = success_data(call { realtime_api.create_realtime_ticket })
+      raise FinaticAPIError, 'realtime ticket response was empty' if data.nil?
+
+      { ticket: data.ticket, url: data.url, expires_at: data.expires_at }
+    end
 
     def order_command(order, broker)
       raise ArgumentError, 'order must be a Hash of broker order fields' unless order.is_a?(Hash)
@@ -226,32 +248,8 @@ module FinaticServer
       envelope.success&.data
     end
 
-    def page(envelope)
-      raise FinaticAPIError.from_envelope(envelope.error, trace_id: envelope.trace_id) if envelope.error
-
-      success = envelope.success
-      [Array(success&.data), success&.meta || {}]
-    end
-
-    def meta_value(meta, key)
-      meta[key] || meta[key.to_sym]
-    end
-
     def token_pages(limit, block, &fetch)
-      enum = Enumerator.new do |y|
-        token = nil
-        loop do
-          opts = {}
-          opts[:limit] = limit if limit
-          opts[:page_token] = token if token
-          rows, meta = page(call { fetch.call(opts) })
-          rows.each { |row| y << row }
-          next_token = meta_value(meta, 'next_page_token')
-          break if !meta_value(meta, 'has_more') || !next_token.is_a?(String) || next_token.empty? || next_token == token
-
-          token = next_token
-        end
-      end
+      enum = paginate(limit: limit, &fetch)
       block ? enum.each(&block) : enum
     end
   end

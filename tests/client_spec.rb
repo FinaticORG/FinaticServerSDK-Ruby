@@ -133,3 +133,17 @@ RSpec.describe FinaticServer::Client do
     ENV.delete('FINATIC_MAX_RETRIES')
   end
 end
+
+RSpec.describe FinaticServer do
+  it 'generates distinct idempotency keys' do
+    a = described_class.new_idempotency_key
+    expect(a).not_to eq(described_class.new_idempotency_key)
+    expect(a).not_to be_empty
+  end
+
+  it 'exposes the detected environment and applies a timeout' do
+    client = FinaticServer::Client.new(api_key: 'fntc_sandbox_x', base_url: 'https://api.test', timeout: 5)
+    expect(client.environment).to eq('sandbox')
+    expect(client.config.timeout).to eq(5)
+  end
+end
