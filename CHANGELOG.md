@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.1
+
+### Fixes
+
+- **sdk:** field from details.errors[].loc, correct order sample, realtime socket detects drops
+
 ## 0.4.0
 
 ### Features
