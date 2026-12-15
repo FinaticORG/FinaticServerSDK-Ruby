@@ -11,5 +11,5 @@ Generator version: 7.18.0
 =end
 
 module FinaticServer
-  VERSION = '0.1.0'
+  VERSION = '0.2.0'
 end
