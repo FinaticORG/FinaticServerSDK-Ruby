@@ -7,4 +7,5 @@ group :development, :test do
   gem 'rake', '~> 13.0'
   gem 'rspec', '~> 3.13'
   gem 'webrick', '~> 1.8'
+  gem 'websocket-client-simple', '~> 0.9'
 end
