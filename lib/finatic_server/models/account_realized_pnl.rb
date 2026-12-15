@@ -16,8 +16,15 @@ require 'time'
 module FinaticServer
   # Realized P&L and trade statistics, per currency.
   class AccountRealizedPnl < ApiModelBase
+    # Realized P&L and win rate are estimates computed from the fills Finatic holds, not broker-reported figures.
+    attr_accessor :basis
+
+    attr_accessor :basis_notice
+
     # True when every computed instrument reconciled.
     attr_accessor :complete
+
+    attr_accessor :coverage
 
     attr_accessor :currencies
 
@@ -29,11 +36,18 @@ module FinaticServer
 
     attr_accessor :not_computed
 
+    attr_accessor :realized_pnl
+
+    # Estimated net realized P&L per currency (the key 'unknown' for no currency). Amounts are never converted or added across currencies.
+    attr_accessor :realized_pnl_by_currency
+
     attr_accessor :reconciled_instruments
 
     attr_accessor :scope
 
     attr_accessor :start_date
+
+    attr_accessor :total_currency
 
     attr_accessor :unreconciled_instruments
 
@@ -62,15 +76,21 @@ module FinaticServer
     # Attribute mapping from ruby-style variable name to JSON key.
     def self.attribute_map
       {
+        :'basis' => :'basis',
+        :'basis_notice' => :'basisNotice',
         :'complete' => :'complete',
+        :'coverage' => :'coverage',
         :'currencies' => :'currencies',
         :'end_date' => :'endDate',
         :'fills_coverage_start' => :'fillsCoverageStart',
         :'method' => :'method',
         :'not_computed' => :'notComputed',
+        :'realized_pnl' => :'realizedPnl',
+        :'realized_pnl_by_currency' => :'realizedPnlByCurrency',
         :'reconciled_instruments' => :'reconciledInstruments',
         :'scope' => :'scope',
         :'start_date' => :'startDate',
+        :'total_currency' => :'totalCurrency',
         :'unreconciled_instruments' => :'unreconciledInstruments'
       }
     end
@@ -88,15 +108,21 @@ module FinaticServer
     # Attribute type mapping.
     def self.openapi_types
       {
+        :'basis' => :'String',
+        :'basis_notice' => :'String',
         :'complete' => :'Boolean',
+        :'coverage' => :'RealizedPnlCoverage',
         :'currencies' => :'Array<CurrencyRealizedPnl>',
         :'end_date' => :'Date',
         :'fills_coverage_start' => :'Date',
         :'method' => :'String',
         :'not_computed' => :'Array<NotComputed>',
+        :'realized_pnl' => :'Float',
+        :'realized_pnl_by_currency' => :'Hash<String, TotalvaluebycurrencyValue>',
         :'reconciled_instruments' => :'Integer',
         :'scope' => :'String',
         :'start_date' => :'Date',
+        :'total_currency' => :'String',
         :'unreconciled_instruments' => :'Integer'
       }
     end
@@ -104,9 +130,12 @@ module FinaticServer
     # List of attributes with nullable: true
     def self.openapi_nullable
       Set.new([
+        :'coverage',
         :'end_date',
         :'fills_coverage_start',
+        :'realized_pnl',
         :'start_date',
+        :'total_currency',
       ])
     end
 
@@ -126,10 +155,26 @@ module FinaticServer
         h[k.to_sym] = v
       }
 
+      if attributes.key?(:'basis')
+        self.basis = attributes[:'basis']
+      else
+        self.basis = 'estimated_from_fills'
+      end
+
+      if attributes.key?(:'basis_notice')
+        self.basis_notice = attributes[:'basis_notice']
+      else
+        self.basis_notice = 'Estimate computed by Finatic from the fills we hold (FIFO), not a broker-reported figure. Instruments whose fills do not reconcile with the broker's position (quantity and cost basis) are excluded from the totals and listed in coverage.unreconciledInstruments.'
+      end
+
       if attributes.key?(:'complete')
         self.complete = attributes[:'complete']
       else
         self.complete = nil
+      end
+
+      if attributes.key?(:'coverage')
+        self.coverage = attributes[:'coverage']
       end
 
       if attributes.key?(:'currencies')
@@ -166,6 +211,16 @@ module FinaticServer
         self.not_computed = nil
       end
 
+      if attributes.key?(:'realized_pnl')
+        self.realized_pnl = attributes[:'realized_pnl']
+      end
+
+      if attributes.key?(:'realized_pnl_by_currency')
+        if (value = attributes[:'realized_pnl_by_currency']).is_a?(Hash)
+          self.realized_pnl_by_currency = value
+        end
+      end
+
       if attributes.key?(:'reconciled_instruments')
         self.reconciled_instruments = attributes[:'reconciled_instruments']
       else
@@ -182,6 +237,10 @@ module FinaticServer
         self.start_date = attributes[:'start_date']
       else
         self.start_date = nil
+      end
+
+      if attributes.key?(:'total_currency')
+        self.total_currency = attributes[:'total_currency']
       end
 
       if attributes.key?(:'unreconciled_instruments')
@@ -227,6 +286,8 @@ module FinaticServer
     # @return true if the model is valid
     def valid?
       warn '[DEPRECATED] the `valid?` method is obsolete'
+      basis_validator = EnumAttributeValidator.new('String', ["estimated_from_fills"])
+      return false unless basis_validator.valid?(@basis)
       return false if @complete.nil?
       return false if @currencies.nil?
       method_validator = EnumAttributeValidator.new('String', ["fifo"])
@@ -238,6 +299,16 @@ module FinaticServer
       return false unless scope_validator.valid?(@scope)
       return false if @unreconciled_instruments.nil?
       true
+    end
+
+    # Custom attribute writer method checking allowed values (enum).
+    # @param [Object] basis Object to be assigned
+    def basis=(basis)
+      validator = EnumAttributeValidator.new('String', ["estimated_from_fills"])
+      unless validator.valid?(basis)
+        fail ArgumentError, "invalid value for \"basis\", must be one of #{validator.allowable_values}."
+      end
+      @basis = basis
     end
 
     # Custom attribute writer method with validation
@@ -315,15 +386,21 @@ module FinaticServer
     def ==(o)
       return true if self.equal?(o)
       self.class == o.class &&
+          basis == o.basis &&
+          basis_notice == o.basis_notice &&
           complete == o.complete &&
+          coverage == o.coverage &&
           currencies == o.currencies &&
           end_date == o.end_date &&
           fills_coverage_start == o.fills_coverage_start &&
           method == o.method &&
           not_computed == o.not_computed &&
+          realized_pnl == o.realized_pnl &&
+          realized_pnl_by_currency == o.realized_pnl_by_currency &&
           reconciled_instruments == o.reconciled_instruments &&
           scope == o.scope &&
           start_date == o.start_date &&
+          total_currency == o.total_currency &&
           unreconciled_instruments == o.unreconciled_instruments
     end
 
@@ -336,7 +413,7 @@ module FinaticServer
     # Calculates hash code according to all attributes.
     # @return [Integer] Hash code
     def hash
-      [complete, currencies, end_date, fills_coverage_start, method, not_computed, reconciled_instruments, scope, start_date, unreconciled_instruments].hash
+      [basis, basis_notice, complete, coverage, currencies, end_date, fills_coverage_start, method, not_computed, realized_pnl, realized_pnl_by_currency, reconciled_instruments, scope, start_date, total_currency, unreconciled_instruments].hash
     end
 
     # Builds the object from hash

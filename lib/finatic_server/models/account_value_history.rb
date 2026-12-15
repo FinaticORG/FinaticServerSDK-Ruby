@@ -25,10 +25,17 @@ module FinaticServer
 
     attr_accessor :group_by
 
+    attr_accessor :latest_value
+
+    # Total value on the last day of each currency's series (key 'unknown' when the broker gave no currency). Null when that day is a gap or partial (an account has no value): missing is never shown as zero. Currencies are never converted or added.
+    attr_accessor :latest_value_by_currency
+
     # account: one account; accounts: every account the session can read; user/company: dashboard scopes.
     attr_accessor :scope
 
     attr_accessor :start_date
+
+    attr_accessor :total_currency
 
     class EnumAttributeValidator
       attr_reader :datatype
@@ -59,8 +66,11 @@ module FinaticServer
         :'currencies' => :'currencies',
         :'end_date' => :'endDate',
         :'group_by' => :'groupBy',
+        :'latest_value' => :'latestValue',
+        :'latest_value_by_currency' => :'latestValueByCurrency',
         :'scope' => :'scope',
-        :'start_date' => :'startDate'
+        :'start_date' => :'startDate',
+        :'total_currency' => :'totalCurrency'
       }
     end
 
@@ -81,8 +91,11 @@ module FinaticServer
         :'currencies' => :'Array<CurrencyValueHistory>',
         :'end_date' => :'Date',
         :'group_by' => :'String',
+        :'latest_value' => :'Float',
+        :'latest_value_by_currency' => :'Hash<String, TotalvaluebycurrencyValue>',
         :'scope' => :'String',
-        :'start_date' => :'Date'
+        :'start_date' => :'Date',
+        :'total_currency' => :'String'
       }
     end
 
@@ -92,7 +105,9 @@ module FinaticServer
         :'coverage_start',
         :'end_date',
         :'group_by',
-        :'start_date'
+        :'latest_value',
+        :'start_date',
+        :'total_currency'
       ])
     end
 
@@ -136,6 +151,16 @@ module FinaticServer
         self.group_by = attributes[:'group_by']
       end
 
+      if attributes.key?(:'latest_value')
+        self.latest_value = attributes[:'latest_value']
+      end
+
+      if attributes.key?(:'latest_value_by_currency')
+        if (value = attributes[:'latest_value_by_currency']).is_a?(Hash)
+          self.latest_value_by_currency = value
+        end
+      end
+
       if attributes.key?(:'scope')
         self.scope = attributes[:'scope']
       else
@@ -146,6 +171,10 @@ module FinaticServer
         self.start_date = attributes[:'start_date']
       else
         self.start_date = nil
+      end
+
+      if attributes.key?(:'total_currency')
+        self.total_currency = attributes[:'total_currency']
       end
     end
 
@@ -217,8 +246,11 @@ module FinaticServer
           currencies == o.currencies &&
           end_date == o.end_date &&
           group_by == o.group_by &&
+          latest_value == o.latest_value &&
+          latest_value_by_currency == o.latest_value_by_currency &&
           scope == o.scope &&
-          start_date == o.start_date
+          start_date == o.start_date &&
+          total_currency == o.total_currency
     end
 
     # @see the `==` method
@@ -230,7 +262,7 @@ module FinaticServer
     # Calculates hash code according to all attributes.
     # @return [Integer] Hash code
     def hash
-      [coverage_start, currencies, end_date, group_by, scope, start_date].hash
+      [coverage_start, currencies, end_date, group_by, latest_value, latest_value_by_currency, scope, start_date, total_currency].hash
     end
 
     # Builds the object from hash
