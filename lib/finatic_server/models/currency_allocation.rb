@@ -28,7 +28,6 @@ module FinaticServer
 
     attr_accessor :by_user
 
-    # Sum of cash.
     attr_accessor :cash
 
     attr_accessor :concentration
@@ -55,7 +54,6 @@ module FinaticServer
 
     attr_accessor :total_value
 
-    # totalValue - cash - positionsValue.
     attr_accessor :unattributed_value
 
     # Attribute mapping from ruby-style variable name to JSON key.
@@ -118,8 +116,10 @@ module FinaticServer
     def self.openapi_nullable
       Set.new([
         :'by_user',
+        :'cash',
         :'currency',
         :'total_value',
+        :'unattributed_value'
       ])
     end
 
@@ -279,10 +279,6 @@ module FinaticServer
         invalid_properties.push('invalid value for "by_symbol", by_symbol cannot be nil.')
       end
 
-      if @cash.nil?
-        invalid_properties.push('invalid value for "cash", cash cannot be nil.')
-      end
-
       if @concentration.nil?
         invalid_properties.push('invalid value for "concentration", concentration cannot be nil.')
       end
@@ -299,10 +295,6 @@ module FinaticServer
         invalid_properties.push('invalid value for "positions_value", positions_value cannot be nil.')
       end
 
-      if @unattributed_value.nil?
-        invalid_properties.push('invalid value for "unattributed_value", unattributed_value cannot be nil.')
-      end
-
       invalid_properties
     end
 
@@ -315,12 +307,10 @@ module FinaticServer
       return false if @by_asset_class.nil?
       return false if @by_broker.nil?
       return false if @by_symbol.nil?
-      return false if @cash.nil?
       return false if @concentration.nil?
       return false if @notional_exposure.nil?
       return false if @observed_total_value.nil?
       return false if @positions_value.nil?
-      return false if @unattributed_value.nil?
       true
     end
 
@@ -375,16 +365,6 @@ module FinaticServer
     end
 
     # Custom attribute writer method with validation
-    # @param [Object] cash Value to be assigned
-    def cash=(cash)
-      if cash.nil?
-        fail ArgumentError, 'cash cannot be nil'
-      end
-
-      @cash = cash
-    end
-
-    # Custom attribute writer method with validation
     # @param [Object] concentration Value to be assigned
     def concentration=(concentration)
       if concentration.nil?
@@ -422,16 +402,6 @@ module FinaticServer
       end
 
       @positions_value = positions_value
-    end
-
-    # Custom attribute writer method with validation
-    # @param [Object] unattributed_value Value to be assigned
-    def unattributed_value=(unattributed_value)
-      if unattributed_value.nil?
-        fail ArgumentError, 'unattributed_value cannot be nil'
-      end
-
-      @unattributed_value = unattributed_value
     end
 
     # Checks equality by comparing each attribute.

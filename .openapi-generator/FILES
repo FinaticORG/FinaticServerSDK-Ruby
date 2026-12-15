@@ -51,6 +51,7 @@ lib/finatic_server/models/contractmultiplier.rb
 lib/finatic_server/models/contractmultiplier1.rb
 lib/finatic_server/models/costbasis.rb
 lib/finatic_server/models/costbasiswithcommission.rb
+lib/finatic_server/models/coverage_date_range.rb
 lib/finatic_server/models/create_session_request.rb
 lib/finatic_server/models/currency_allocation.rb
 lib/finatic_server/models/currency_realized_pnl.rb
@@ -194,6 +195,7 @@ lib/finatic_server/models/public_trade_capability.rb
 lib/finatic_server/models/quantity.rb
 lib/finatic_server/models/quantity1.rb
 lib/finatic_server/models/quantity2.rb
+lib/finatic_server/models/realized_pnl_coverage.rb
 lib/finatic_server/models/realized_trade.rb
 lib/finatic_server/models/realizedprofitloss.rb
 lib/finatic_server/models/realizedprofitlosspercent.rb
@@ -248,12 +250,14 @@ lib/finatic_server/models/token_response_data_envelope.rb
 lib/finatic_server/models/token_response_data_payload.rb
 lib/finatic_server/models/totalcashvalue.rb
 lib/finatic_server/models/totalrealizedpnl.rb
+lib/finatic_server/models/totalvaluebycurrency_value.rb
 lib/finatic_server/models/trade_stats.rb
 lib/finatic_server/models/transactionamount.rb
 lib/finatic_server/models/units.rb
 lib/finatic_server/models/unrealizedprofitloss.rb
 lib/finatic_server/models/unrealizedprofitloss1.rb
 lib/finatic_server/models/unrealizedprofitlosspercent.rb
+lib/finatic_server/models/unreconciled_instrument.rb
 lib/finatic_server/models/user_offboarding_connection_result.rb
 lib/finatic_server/models/user_offboarding_result.rb
 lib/finatic_server/models/user_offboarding_result_envelope.rb

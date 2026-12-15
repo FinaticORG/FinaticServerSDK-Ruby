@@ -237,7 +237,7 @@ module FinaticServer
     end
 
     # Get Account Realized Pnl
-    # One account's realized P&L and trade statistics (FIFO over its fills).  Needs the ORDERS and POSITIONS data clusters.
+    # One account's ESTIMATED realized P&L and trade statistics (FIFO).  Computed from the fills Finatic holds (``basis: estimated_from_fills``), with ``coverage`` and ``unreconciledInstruments`` as on the aggregate route. Needs the ORDERS and POSITIONS data clusters.
     # @param account_id [String] Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
     # @param [Hash] opts the optional parameters
     # @option opts [Date] :start_date Realized P&amp;L (FIFO over the stored fills) of trades closed between startDate and endDate (New York days, inclusive; default: all).
@@ -250,7 +250,7 @@ module FinaticServer
     end
 
     # Get Account Realized Pnl
-    # One account&#39;s realized P&amp;L and trade statistics (FIFO over its fills).  Needs the ORDERS and POSITIONS data clusters.
+    # One account&#39;s ESTIMATED realized P&amp;L and trade statistics (FIFO).  Computed from the fills Finatic holds (&#x60;&#x60;basis: estimated_from_fills&#x60;&#x60;), with &#x60;&#x60;coverage&#x60;&#x60; and &#x60;&#x60;unreconciledInstruments&#x60;&#x60; as on the aggregate route. Needs the ORDERS and POSITIONS data clusters.
     # @param account_id [String] Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
     # @param [Hash] opts the optional parameters
     # @option opts [Date] :start_date Realized P&amp;L (FIFO over the stored fills) of trades closed between startDate and endDate (New York days, inclusive; default: all).
@@ -482,9 +482,10 @@ module FinaticServer
     end
 
     # Get Accounts Allocation
-    # Allocation and concentration of every account the session can read.  From the daily snapshots of synced balances and positions (broker values, no market data), per currency with no FX. Breakdowns by asset class (cash and unattributed value included), broker, account and symbol, as shares of total value, plus concentration (largest position, top 5, Herfindahl). Needs the BALANCES and POSITIONS data clusters.
+    # Allocation and concentration of every account the session can read.  From the daily snapshots of synced balances and positions (broker values, no market data), per currency with no FX (``totalValueByCurrency``; ``totalValue`` only when one currency is involved; ``cash`` is null when an account reports none, never zero). Breakdowns by asset class (cash and unattributed value included), broker, account and symbol, as shares of total value, plus concentration (largest position, top 5, Herfindahl). Needs the BALANCES and POSITIONS data clusters.
     # @param [Hash] opts the optional parameters
     # @option opts [Date] :as_of Day to report (YYYY-MM-DD, America/New_York). Each account uses its latest snapshot on or before it, at most 7 days old. Defaults to today.
+    # @option opts [String] :account_mode Only live or only paper (demo, practice, simulated) accounts. Live and paper money are never added together; omit to keep the unfiltered behaviour. An account whose broker did not report a mode counts as live.
     # @option opts [String] :x_finatic_environment 
     # @return [AccountAllocationEnvelope]
     def get_allocation(opts = {})
@@ -493,14 +494,19 @@ module FinaticServer
     end
 
     # Get Accounts Allocation
-    # Allocation and concentration of every account the session can read.  From the daily snapshots of synced balances and positions (broker values, no market data), per currency with no FX. Breakdowns by asset class (cash and unattributed value included), broker, account and symbol, as shares of total value, plus concentration (largest position, top 5, Herfindahl). Needs the BALANCES and POSITIONS data clusters.
+    # Allocation and concentration of every account the session can read.  From the daily snapshots of synced balances and positions (broker values, no market data), per currency with no FX (&#x60;&#x60;totalValueByCurrency&#x60;&#x60;; &#x60;&#x60;totalValue&#x60;&#x60; only when one currency is involved; &#x60;&#x60;cash&#x60;&#x60; is null when an account reports none, never zero). Breakdowns by asset class (cash and unattributed value included), broker, account and symbol, as shares of total value, plus concentration (largest position, top 5, Herfindahl). Needs the BALANCES and POSITIONS data clusters.
     # @param [Hash] opts the optional parameters
     # @option opts [Date] :as_of Day to report (YYYY-MM-DD, America/New_York). Each account uses its latest snapshot on or before it, at most 7 days old. Defaults to today.
+    # @option opts [String] :account_mode Only live or only paper (demo, practice, simulated) accounts. Live and paper money are never added together; omit to keep the unfiltered behaviour. An account whose broker did not report a mode counts as live.
     # @option opts [String] :x_finatic_environment 
     # @return [Array<(AccountAllocationEnvelope, Integer, Hash)>] AccountAllocationEnvelope data, response status code and response headers
     def get_allocation_with_http_info(opts = {})
       if @api_client.config.debugging
         @api_client.config.logger.debug 'Calling API: AccountsApi.get_allocation ...'
+      end
+      allowable_values = ["live", "paper"]
+      if @api_client.config.client_side_validation && opts[:'account_mode'] && !allowable_values.include?(opts[:'account_mode'])
+        fail ArgumentError, "invalid value for \"account_mode\", must be one of #{allowable_values}"
       end
       # resource path
       local_var_path = '/api/v1/accounts/allocation'
@@ -508,6 +514,7 @@ module FinaticServer
       # query parameters
       query_params = opts[:query_params] || {}
       query_params[:'asOf'] = opts[:'as_of'] if !opts[:'as_of'].nil?
+      query_params[:'accountMode'] = opts[:'account_mode'] if !opts[:'account_mode'].nil?
 
       # header parameters
       header_params = opts[:header_params] || {}
@@ -693,10 +700,11 @@ module FinaticServer
     end
 
     # Get Accounts Realized Pnl
-    # Realized P&L and trade statistics of every account the session can read.  FIFO over each account's stored fills of equities, crypto and equity options, per currency. An instrument whose fills do not reconcile with the quantity held now is reported separately (partialRealizedPnl), and futures, forex and CFDs are listed under notComputed. Needs the ORDERS and POSITIONS data clusters.
+    # Realized P&L and trade statistics of every account the session can read.  An ESTIMATE (``basis: estimated_from_fills``): FIFO over each account's stored fills of equities, crypto and equity options, per currency, never converted. ``coverage`` says how many fills and instruments are included, the date range covered, whether coverage is ``sufficient`` for a headline, and lists ``unreconciledInstruments`` (fills-derived quantity or cost basis does not match the broker's): they are excluded from the totals and reported separately. ``realizedPnl`` is set only for a single currency, otherwise read ``realizedPnlByCurrency``. Futures, forex and CFDs are listed under notComputed. Needs the ORDERS and POSITIONS data clusters.
     # @param [Hash] opts the optional parameters
     # @option opts [Date] :start_date Realized P&amp;L (FIFO over the stored fills) of trades closed between startDate and endDate (New York days, inclusive; default: all).
     # @option opts [Date] :end_date Realized P&amp;L (FIFO over the stored fills) of trades closed between startDate and endDate (New York days, inclusive; default: all).
+    # @option opts [String] :account_mode Only live or only paper (demo, practice, simulated) accounts. Live and paper money are never added together; omit to keep the unfiltered behaviour. An account whose broker did not report a mode counts as live.
     # @option opts [String] :x_finatic_environment 
     # @return [AccountRealizedPnlEnvelope]
     def get_realized_pnl(opts = {})
@@ -705,15 +713,20 @@ module FinaticServer
     end
 
     # Get Accounts Realized Pnl
-    # Realized P&amp;L and trade statistics of every account the session can read.  FIFO over each account&#39;s stored fills of equities, crypto and equity options, per currency. An instrument whose fills do not reconcile with the quantity held now is reported separately (partialRealizedPnl), and futures, forex and CFDs are listed under notComputed. Needs the ORDERS and POSITIONS data clusters.
+    # Realized P&amp;L and trade statistics of every account the session can read.  An ESTIMATE (&#x60;&#x60;basis: estimated_from_fills&#x60;&#x60;): FIFO over each account&#39;s stored fills of equities, crypto and equity options, per currency, never converted. &#x60;&#x60;coverage&#x60;&#x60; says how many fills and instruments are included, the date range covered, whether coverage is &#x60;&#x60;sufficient&#x60;&#x60; for a headline, and lists &#x60;&#x60;unreconciledInstruments&#x60;&#x60; (fills-derived quantity or cost basis does not match the broker&#39;s): they are excluded from the totals and reported separately. &#x60;&#x60;realizedPnl&#x60;&#x60; is set only for a single currency, otherwise read &#x60;&#x60;realizedPnlByCurrency&#x60;&#x60;. Futures, forex and CFDs are listed under notComputed. Needs the ORDERS and POSITIONS data clusters.
     # @param [Hash] opts the optional parameters
     # @option opts [Date] :start_date Realized P&amp;L (FIFO over the stored fills) of trades closed between startDate and endDate (New York days, inclusive; default: all).
     # @option opts [Date] :end_date Realized P&amp;L (FIFO over the stored fills) of trades closed between startDate and endDate (New York days, inclusive; default: all).
+    # @option opts [String] :account_mode Only live or only paper (demo, practice, simulated) accounts. Live and paper money are never added together; omit to keep the unfiltered behaviour. An account whose broker did not report a mode counts as live.
     # @option opts [String] :x_finatic_environment 
     # @return [Array<(AccountRealizedPnlEnvelope, Integer, Hash)>] AccountRealizedPnlEnvelope data, response status code and response headers
     def get_realized_pnl_with_http_info(opts = {})
       if @api_client.config.debugging
         @api_client.config.logger.debug 'Calling API: AccountsApi.get_realized_pnl ...'
+      end
+      allowable_values = ["live", "paper"]
+      if @api_client.config.client_side_validation && opts[:'account_mode'] && !allowable_values.include?(opts[:'account_mode'])
+        fail ArgumentError, "invalid value for \"account_mode\", must be one of #{allowable_values}"
       end
       # resource path
       local_var_path = '/api/v1/accounts/realized-pnl'
@@ -722,6 +735,7 @@ module FinaticServer
       query_params = opts[:query_params] || {}
       query_params[:'startDate'] = opts[:'start_date'] if !opts[:'start_date'].nil?
       query_params[:'endDate'] = opts[:'end_date'] if !opts[:'end_date'].nil?
+      query_params[:'accountMode'] = opts[:'account_mode'] if !opts[:'account_mode'].nil?
 
       # header parameters
       header_params = opts[:header_params] || {}
@@ -825,11 +839,12 @@ module FinaticServer
     end
 
     # Get Accounts Value History
-    # Value over time of every account the session can read, per currency.  One point per day from daily snapshots of synced balances (no FX: one entry per currency). Days without a snapshot are null, never filled. A day where an account that contributed before has no value (it stopped syncing for more than 7 days) is ``partial``: ``totalValue`` is null, ``observedTotalValue`` sums the rest and ``missingAccountIds`` names the missing accounts; returns and risk skip that day. A removed account (revoked or closed) leaves as a withdrawal, not a loss. Time-weighted returns (1D, 1W, 1M, YTD, ALL) exclude deposits and withdrawals. History starts at ``coverageStart``. Needs the BALANCES data cluster on each account's grant.
+    # Value over time of every account the session can read, per currency.  One point per day from daily snapshots of synced balances (no FX: one entry per currency; amounts of different currencies are never added: ``latestValueByCurrency`` has each currency's latest total, and ``latestValue`` with ``totalCurrency`` is set only when one currency is involved). Days without a snapshot are null, never filled or zero. A day where an account that contributed before has no value (it stopped syncing for more than 7 days) is ``partial``: ``totalValue`` is null, ``observedTotalValue`` sums the rest and ``missingAccountIds`` names the missing accounts; returns and risk skip that day. A removed account (revoked or closed) leaves as a withdrawal, not a loss. Time-weighted returns (1D, 1W, 1M, YTD, ALL) exclude deposits and withdrawals. History starts at ``coverageStart``. Each point has ``source`` (``observed`` = real snapshot, ``reconstructed`` = rebuilt before the first snapshot from the broker's own history and proven to match the broker's balance to the cent, ``mixed``) and ``reconstructed``; reconstructed days are display only (returns and risk use real snapshots) and anything unproven is discarded. Needs the BALANCES data cluster on each account's grant.
     # @param [Hash] opts the optional parameters
     # @option opts [Date] :start_date First day of the series (YYYY-MM-DD, America/New_York), inclusive. Defaults to the first snapshot. Returns always use all stored history.
     # @option opts [Date] :end_date Last day of the series (YYYY-MM-DD, America/New_York), inclusive. Defaults to the latest snapshot.
     # @option opts [String] :group_by Add one rollup per account or per end user (latest value, returns and risk over each group&#39;s own history) under each currency&#39;s groups.
+    # @option opts [String] :account_mode Only live or only paper (demo, practice, simulated) accounts. Live and paper money are never added together; omit to keep the unfiltered behaviour. An account whose broker did not report a mode counts as live.
     # @option opts [String] :x_finatic_environment 
     # @return [AccountValueHistoryEnvelope]
     def get_value_history(opts = {})
@@ -838,11 +853,12 @@ module FinaticServer
     end
 
     # Get Accounts Value History
-    # Value over time of every account the session can read, per currency.  One point per day from daily snapshots of synced balances (no FX: one entry per currency). Days without a snapshot are null, never filled. A day where an account that contributed before has no value (it stopped syncing for more than 7 days) is &#x60;&#x60;partial&#x60;&#x60;: &#x60;&#x60;totalValue&#x60;&#x60; is null, &#x60;&#x60;observedTotalValue&#x60;&#x60; sums the rest and &#x60;&#x60;missingAccountIds&#x60;&#x60; names the missing accounts; returns and risk skip that day. A removed account (revoked or closed) leaves as a withdrawal, not a loss. Time-weighted returns (1D, 1W, 1M, YTD, ALL) exclude deposits and withdrawals. History starts at &#x60;&#x60;coverageStart&#x60;&#x60;. Needs the BALANCES data cluster on each account&#39;s grant.
+    # Value over time of every account the session can read, per currency.  One point per day from daily snapshots of synced balances (no FX: one entry per currency; amounts of different currencies are never added: &#x60;&#x60;latestValueByCurrency&#x60;&#x60; has each currency&#39;s latest total, and &#x60;&#x60;latestValue&#x60;&#x60; with &#x60;&#x60;totalCurrency&#x60;&#x60; is set only when one currency is involved). Days without a snapshot are null, never filled or zero. A day where an account that contributed before has no value (it stopped syncing for more than 7 days) is &#x60;&#x60;partial&#x60;&#x60;: &#x60;&#x60;totalValue&#x60;&#x60; is null, &#x60;&#x60;observedTotalValue&#x60;&#x60; sums the rest and &#x60;&#x60;missingAccountIds&#x60;&#x60; names the missing accounts; returns and risk skip that day. A removed account (revoked or closed) leaves as a withdrawal, not a loss. Time-weighted returns (1D, 1W, 1M, YTD, ALL) exclude deposits and withdrawals. History starts at &#x60;&#x60;coverageStart&#x60;&#x60;. Each point has &#x60;&#x60;source&#x60;&#x60; (&#x60;&#x60;observed&#x60;&#x60; &#x3D; real snapshot, &#x60;&#x60;reconstructed&#x60;&#x60; &#x3D; rebuilt before the first snapshot from the broker&#39;s own history and proven to match the broker&#39;s balance to the cent, &#x60;&#x60;mixed&#x60;&#x60;) and &#x60;&#x60;reconstructed&#x60;&#x60;; reconstructed days are display only (returns and risk use real snapshots) and anything unproven is discarded. Needs the BALANCES data cluster on each account&#39;s grant.
     # @param [Hash] opts the optional parameters
     # @option opts [Date] :start_date First day of the series (YYYY-MM-DD, America/New_York), inclusive. Defaults to the first snapshot. Returns always use all stored history.
     # @option opts [Date] :end_date Last day of the series (YYYY-MM-DD, America/New_York), inclusive. Defaults to the latest snapshot.
     # @option opts [String] :group_by Add one rollup per account or per end user (latest value, returns and risk over each group&#39;s own history) under each currency&#39;s groups.
+    # @option opts [String] :account_mode Only live or only paper (demo, practice, simulated) accounts. Live and paper money are never added together; omit to keep the unfiltered behaviour. An account whose broker did not report a mode counts as live.
     # @option opts [String] :x_finatic_environment 
     # @return [Array<(AccountValueHistoryEnvelope, Integer, Hash)>] AccountValueHistoryEnvelope data, response status code and response headers
     def get_value_history_with_http_info(opts = {})
@@ -853,6 +869,10 @@ module FinaticServer
       if @api_client.config.client_side_validation && opts[:'group_by'] && !allowable_values.include?(opts[:'group_by'])
         fail ArgumentError, "invalid value for \"group_by\", must be one of #{allowable_values}"
       end
+      allowable_values = ["live", "paper"]
+      if @api_client.config.client_side_validation && opts[:'account_mode'] && !allowable_values.include?(opts[:'account_mode'])
+        fail ArgumentError, "invalid value for \"account_mode\", must be one of #{allowable_values}"
+      end
       # resource path
       local_var_path = '/api/v1/accounts/history'
 
@@ -861,6 +881,7 @@ module FinaticServer
       query_params[:'startDate'] = opts[:'start_date'] if !opts[:'start_date'].nil?
       query_params[:'endDate'] = opts[:'end_date'] if !opts[:'end_date'].nil?
       query_params[:'groupBy'] = opts[:'group_by'] if !opts[:'group_by'].nil?
+      query_params[:'accountMode'] = opts[:'account_mode'] if !opts[:'account_mode'].nil?
 
       # header parameters
       header_params = opts[:header_params] || {}
