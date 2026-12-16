@@ -14,7 +14,7 @@ require 'date'
 require 'time'
 
 module FinaticServer
-  # Total commission for this order (aggregated from fills)
+  # Commission fee (can be negative for rebates)
   module Commission
     class << self
       # List of class defined in anyOf (OpenAPI v3)
