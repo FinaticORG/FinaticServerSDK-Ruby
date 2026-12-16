@@ -100,7 +100,7 @@ module FinaticServer
     def self.openapi_types
       {
         :'asset_type' => :'Assettype',
-        :'commission' => :'Commission1',
+        :'commission' => :'Commission',
         :'contract_multiplier' => :'Contractmultiplier',
         :'executed_at' => :'Time',
         :'execution_id' => :'String',

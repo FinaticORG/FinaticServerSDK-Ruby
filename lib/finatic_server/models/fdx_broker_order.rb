@@ -98,7 +98,7 @@ module FinaticServer
         :'account_id' => :'String',
         :'broker_order_id' => :'String',
         :'client_order_id' => :'String',
-        :'commission' => :'Commission',
+        :'commission' => :'Float',
         :'connection_id' => :'String',
         :'internal_account_id' => :'String',
         :'legs' => :'Array<FDXOrderLeg>',

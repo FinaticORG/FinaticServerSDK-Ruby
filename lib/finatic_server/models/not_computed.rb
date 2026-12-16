@@ -21,12 +21,37 @@ module FinaticServer
 
     attr_accessor :reason
 
+    attr_accessor :reason_code
+
+    class EnumAttributeValidator
+      attr_reader :datatype
+      attr_reader :allowable_values
+
+      def initialize(datatype, allowable_values)
+        @allowable_values = allowable_values.map do |value|
+          case datatype.to_s
+          when /Integer/i
+            value.to_i
+          when /Float/i
+            value.to_f
+          else
+            value
+          end
+        end
+      end
+
+      def valid?(value)
+        !value || allowable_values.include?(value)
+      end
+    end
+
     # Attribute mapping from ruby-style variable name to JSON key.
     def self.attribute_map
       {
         :'asset_class' => :'assetClass',
         :'fills' => :'fills',
-        :'reason' => :'reason'
+        :'reason' => :'reason',
+        :'reason_code' => :'reasonCode'
       }
     end
 
@@ -45,7 +70,8 @@ module FinaticServer
       {
         :'asset_class' => :'String',
         :'fills' => :'Integer',
-        :'reason' => :'String'
+        :'reason' => :'String',
+        :'reason_code' => :'String'
       }
     end
 
@@ -88,6 +114,12 @@ module FinaticServer
       else
         self.reason = nil
       end
+
+      if attributes.key?(:'reason_code')
+        self.reason_code = attributes[:'reason_code']
+      else
+        self.reason_code = 'asset_type_not_supported'
+      end
     end
 
     # Show invalid properties with the reasons. Usually used together with valid?
@@ -117,6 +149,8 @@ module FinaticServer
       return false if @asset_class.nil?
       return false if @fills.nil?
       return false if @reason.nil?
+      reason_code_validator = EnumAttributeValidator.new('String', ["asset_type_not_supported", "side_not_buy_or_sell"])
+      return false unless reason_code_validator.valid?(@reason_code)
       true
     end
 
@@ -150,6 +184,16 @@ module FinaticServer
       @reason = reason
     end
 
+    # Custom attribute writer method checking allowed values (enum).
+    # @param [Object] reason_code Object to be assigned
+    def reason_code=(reason_code)
+      validator = EnumAttributeValidator.new('String', ["asset_type_not_supported", "side_not_buy_or_sell"])
+      unless validator.valid?(reason_code)
+        fail ArgumentError, "invalid value for \"reason_code\", must be one of #{validator.allowable_values}."
+      end
+      @reason_code = reason_code
+    end
+
     # Checks equality by comparing each attribute.
     # @param [Object] Object to be compared
     def ==(o)
@@ -157,7 +201,8 @@ module FinaticServer
       self.class == o.class &&
           asset_class == o.asset_class &&
           fills == o.fills &&
-          reason == o.reason
+          reason == o.reason &&
+          reason_code == o.reason_code
     end
 
     # @see the `==` method
@@ -169,7 +214,7 @@ module FinaticServer
     # Calculates hash code according to all attributes.
     # @return [Integer] Hash code
     def hash
-      [asset_class, fills, reason].hash
+      [asset_class, fills, reason, reason_code].hash
     end
 
     # Builds the object from hash

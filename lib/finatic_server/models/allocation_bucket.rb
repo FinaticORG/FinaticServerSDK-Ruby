@@ -31,7 +31,31 @@ module FinaticServer
     # Broker-reported value of the slice.
     attr_accessor :value
 
+    attr_accessor :value_source
+
     attr_accessor :weight
+
+    class EnumAttributeValidator
+      attr_reader :datatype
+      attr_reader :allowable_values
+
+      def initialize(datatype, allowable_values)
+        @allowable_values = allowable_values.map do |value|
+          case datatype.to_s
+          when /Integer/i
+            value.to_i
+          when /Float/i
+            value.to_f
+          else
+            value
+          end
+        end
+      end
+
+      def valid?(value)
+        !value || allowable_values.include?(value)
+      end
+    end
 
     # Attribute mapping from ruby-style variable name to JSON key.
     def self.attribute_map
@@ -42,6 +66,7 @@ module FinaticServer
         :'key' => :'key',
         :'positions' => :'positions',
         :'value' => :'value',
+        :'value_source' => :'valueSource',
         :'weight' => :'weight'
       }
     end
@@ -65,6 +90,7 @@ module FinaticServer
         :'key' => :'String',
         :'positions' => :'Integer',
         :'value' => :'Float',
+        :'value_source' => :'String',
         :'weight' => :'Float'
       }
     end
@@ -75,6 +101,7 @@ module FinaticServer
         :'asset_class',
         :'broker',
         :'instrument_id',
+        :'value_source',
         :'weight'
       ])
     end
@@ -125,6 +152,10 @@ module FinaticServer
         self.value = nil
       end
 
+      if attributes.key?(:'value_source')
+        self.value_source = attributes[:'value_source']
+      end
+
       if attributes.key?(:'weight')
         self.weight = attributes[:'weight']
       else
@@ -159,6 +190,8 @@ module FinaticServer
       return false if @key.nil?
       return false if @positions.nil?
       return false if @value.nil?
+      value_source_validator = EnumAttributeValidator.new('String', ["broker", "calculated"])
+      return false unless value_source_validator.valid?(@value_source)
       true
     end
 
@@ -192,6 +225,16 @@ module FinaticServer
       @value = value
     end
 
+    # Custom attribute writer method checking allowed values (enum).
+    # @param [Object] value_source Object to be assigned
+    def value_source=(value_source)
+      validator = EnumAttributeValidator.new('String', ["broker", "calculated"])
+      unless validator.valid?(value_source)
+        fail ArgumentError, "invalid value for \"value_source\", must be one of #{validator.allowable_values}."
+      end
+      @value_source = value_source
+    end
+
     # Checks equality by comparing each attribute.
     # @param [Object] Object to be compared
     def ==(o)
@@ -203,6 +246,7 @@ module FinaticServer
           key == o.key &&
           positions == o.positions &&
           value == o.value &&
+          value_source == o.value_source &&
           weight == o.weight
     end
 
@@ -215,7 +259,7 @@ module FinaticServer
     # Calculates hash code according to all attributes.
     # @return [Integer] Hash code
     def hash
-      [asset_class, broker, instrument_id, key, positions, value, weight].hash
+      [asset_class, broker, instrument_id, key, positions, value, value_source, weight].hash
     end
 
     # Builds the object from hash
