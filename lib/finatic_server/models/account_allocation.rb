@@ -23,6 +23,9 @@ module FinaticServer
 
     attr_accessor :oldest_snapshot_date
 
+    # Accounts of connections that need a reconnect. They are not in any total, share or account count; their currency is partial.
+    attr_accessor :out_of_date_accounts
+
     attr_accessor :scope
 
     attr_accessor :total_currency
@@ -60,6 +63,7 @@ module FinaticServer
         :'as_of_date' => :'asOfDate',
         :'currencies' => :'currencies',
         :'oldest_snapshot_date' => :'oldestSnapshotDate',
+        :'out_of_date_accounts' => :'outOfDateAccounts',
         :'scope' => :'scope',
         :'total_currency' => :'totalCurrency',
         :'total_value' => :'totalValue',
@@ -83,6 +87,7 @@ module FinaticServer
         :'as_of_date' => :'Date',
         :'currencies' => :'Array<CurrencyAllocation>',
         :'oldest_snapshot_date' => :'Date',
+        :'out_of_date_accounts' => :'Array<OutOfDateAccount>',
         :'scope' => :'String',
         :'total_currency' => :'String',
         :'total_value' => :'Float',
@@ -133,6 +138,12 @@ module FinaticServer
         self.oldest_snapshot_date = attributes[:'oldest_snapshot_date']
       else
         self.oldest_snapshot_date = nil
+      end
+
+      if attributes.key?(:'out_of_date_accounts')
+        if (value = attributes[:'out_of_date_accounts']).is_a?(Array)
+          self.out_of_date_accounts = value
+        end
       end
 
       if attributes.key?(:'scope')
@@ -226,6 +237,7 @@ module FinaticServer
           as_of_date == o.as_of_date &&
           currencies == o.currencies &&
           oldest_snapshot_date == o.oldest_snapshot_date &&
+          out_of_date_accounts == o.out_of_date_accounts &&
           scope == o.scope &&
           total_currency == o.total_currency &&
           total_value == o.total_value &&
@@ -241,7 +253,7 @@ module FinaticServer
     # Calculates hash code according to all attributes.
     # @return [Integer] Hash code
     def hash
-      [as_of_date, currencies, oldest_snapshot_date, scope, total_currency, total_value, total_value_by_currency].hash
+      [as_of_date, currencies, oldest_snapshot_date, out_of_date_accounts, scope, total_currency, total_value, total_value_by_currency].hash
     end
 
     # Builds the object from hash

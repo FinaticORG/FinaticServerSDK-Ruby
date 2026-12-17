@@ -49,6 +49,7 @@ module FinaticServer
 
     attr_accessor :position_intent
 
+    # Requested quantity
     attr_accessor :quantity
 
     attr_accessor :quote_currency
@@ -119,31 +120,31 @@ module FinaticServer
     def self.openapi_types
       {
         :'asset_type' => :'Assettype',
-        :'average_fill_price' => :'Averagefillprice',
+        :'average_fill_price' => :'Float',
         :'broker_provided_symbol' => :'String',
         :'contract_code' => :'String',
-        :'contract_multiplier' => :'Contractmultiplier1',
+        :'contract_multiplier' => :'Float',
         :'crypto_base_symbol' => :'String',
         :'crypto_quote_symbol' => :'String',
         :'expiration_date' => :'Date',
-        :'filled_quantity' => :'Filledquantity',
+        :'filled_quantity' => :'Float',
         :'future_underlying_asset_type' => :'Futureunderlyingassettype',
         :'instrument' => :'FDXInstrumentDescriptor',
         :'leg_index' => :'Integer',
-        :'limit_price' => :'Limitprice',
-        :'notional' => :'Notional2',
+        :'limit_price' => :'Float',
+        :'notional' => :'Float',
         :'option_type' => :'String',
         :'position_intent' => :'Positionintent',
-        :'quantity' => :'Quantity2',
+        :'quantity' => :'Float',
         :'quote_currency' => :'String',
-        :'remaining_quantity' => :'Remainingquantity',
+        :'remaining_quantity' => :'Float',
         :'security_id' => :'String',
         :'security_id_type' => :'Securityidtype',
         :'side' => :'Side2',
-        :'stop_price' => :'Stopprice',
-        :'strike_price' => :'Strikeprice1',
-        :'tick_size' => :'Ticksize1',
-        :'tick_value' => :'Tickvalue1',
+        :'stop_price' => :'Float',
+        :'strike_price' => :'Float',
+        :'tick_size' => :'Float',
+        :'tick_value' => :'Float',
         :'underlying_symbol' => :'String'
       }
     end
