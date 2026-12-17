@@ -19,6 +19,8 @@ module FinaticServer
     # Public provider-specific trading caveats.
     attr_accessor :caveats
 
+    attr_accessor :order_features
+
     # Supported normalized order types.
     attr_accessor :order_types
 
@@ -29,6 +31,7 @@ module FinaticServer
     def self.attribute_map
       {
         :'caveats' => :'caveats',
+        :'order_features' => :'orderFeatures',
         :'order_types' => :'orderTypes',
         :'supports_trading' => :'supportsTrading'
       }
@@ -48,6 +51,7 @@ module FinaticServer
     def self.openapi_types
       {
         :'caveats' => :'Array<String>',
+        :'order_features' => :'PublicOrderFeatures',
         :'order_types' => :'Array<String>',
         :'supports_trading' => :'Boolean'
       }
@@ -56,6 +60,7 @@ module FinaticServer
     # List of attributes with nullable: true
     def self.openapi_nullable
       Set.new([
+        :'order_features',
       ])
     end
 
@@ -81,6 +86,10 @@ module FinaticServer
         end
       else
         self.caveats = nil
+      end
+
+      if attributes.key?(:'order_features')
+        self.order_features = attributes[:'order_features']
       end
 
       if attributes.key?(:'order_types')
@@ -164,6 +173,7 @@ module FinaticServer
       return true if self.equal?(o)
       self.class == o.class &&
           caveats == o.caveats &&
+          order_features == o.order_features &&
           order_types == o.order_types &&
           supports_trading == o.supports_trading
     end
@@ -177,7 +187,7 @@ module FinaticServer
     # Calculates hash code according to all attributes.
     # @return [Integer] Hash code
     def hash
-      [caveats, order_types, supports_trading].hash
+      [caveats, order_features, order_types, supports_trading].hash
     end
 
     # Builds the object from hash

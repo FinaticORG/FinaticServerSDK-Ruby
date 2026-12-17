@@ -39,7 +39,7 @@ module FinaticServer
 
     attr_accessor :partial_realized_pnl
 
-    # quantity_mismatch: the quantity our fills leave open differs from the broker's position (history incomplete, or an expiry, assignment or corporate action has no fill). cost_basis_mismatch: quantity matches but the cost of the open lots differs from the broker's cost basis. broker_cost_basis_unavailable: quantity matches but the broker reports no cost basis, so the cost cannot be proven. position_without_fills: the broker reports a position and we hold no fills for it.
+    # quantity_mismatch: the quantity our fills leave open differs from the broker's position (history incomplete, or an assignment or corporate action has no fill). contract_size_unknown: a futures contract whose size (point value) we do not hold; no P&L is computed and this is NOT a mismatch with the broker's positions. expired_no_settlement: a futures contract past its expiry that settled in cash without a closing fill and the broker no longer holds; its final settlement P&L is not in any total and this is NOT a mismatch with the broker's positions. cost_basis_mismatch: quantity matches but the cost of the open lots differs from the broker's cost basis. broker_cost_basis_unavailable: quantity matches but the broker reports no cost basis, so the cost cannot be proven. position_without_fills: the broker reports a position and we hold no fills for it.
     attr_accessor :reason
 
     attr_accessor :symbol
@@ -259,7 +259,7 @@ module FinaticServer
       return false if @asset_class.nil?
       return false if @fills.nil?
       return false if @reason.nil?
-      reason_validator = EnumAttributeValidator.new('String', ["quantity_mismatch", "cost_basis_mismatch", "broker_cost_basis_unavailable", "position_without_fills"])
+      reason_validator = EnumAttributeValidator.new('String', ["quantity_mismatch", "cost_basis_mismatch", "broker_cost_basis_unavailable", "position_without_fills", "contract_size_unknown", "expired_no_settlement"])
       return false unless reason_validator.valid?(@reason)
       return false if @symbol.nil?
       true
@@ -298,7 +298,7 @@ module FinaticServer
     # Custom attribute writer method checking allowed values (enum).
     # @param [Object] reason Object to be assigned
     def reason=(reason)
-      validator = EnumAttributeValidator.new('String', ["quantity_mismatch", "cost_basis_mismatch", "broker_cost_basis_unavailable", "position_without_fills"])
+      validator = EnumAttributeValidator.new('String', ["quantity_mismatch", "cost_basis_mismatch", "broker_cost_basis_unavailable", "position_without_fills", "contract_size_unknown", "expired_no_settlement"])
       unless validator.valid?(reason)
         fail ArgumentError, "invalid value for \"reason\", must be one of #{validator.allowable_values}."
       end
