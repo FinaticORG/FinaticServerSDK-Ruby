@@ -5,3 +5,6 @@ Gemfile.lock
 /.bundle/
 /vendor/
 coverage/
+
+# sdk-tooling checkout (scripts/tooling.sh)
+.sdk-tooling/
