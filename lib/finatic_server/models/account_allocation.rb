@@ -19,6 +19,8 @@ module FinaticServer
     # Requested day; each account uses its latest snapshot day.
     attr_accessor :as_of_date
 
+    attr_accessor :converted
+
     attr_accessor :currencies
 
     attr_accessor :oldest_snapshot_date
@@ -61,6 +63,7 @@ module FinaticServer
     def self.attribute_map
       {
         :'as_of_date' => :'asOfDate',
+        :'converted' => :'converted',
         :'currencies' => :'currencies',
         :'oldest_snapshot_date' => :'oldestSnapshotDate',
         :'out_of_date_accounts' => :'outOfDateAccounts',
@@ -85,6 +88,7 @@ module FinaticServer
     def self.openapi_types
       {
         :'as_of_date' => :'Date',
+        :'converted' => :'ConvertedTotal',
         :'currencies' => :'Array<CurrencyAllocation>',
         :'oldest_snapshot_date' => :'Date',
         :'out_of_date_accounts' => :'Array<OutOfDateAccount>',
@@ -98,6 +102,7 @@ module FinaticServer
     # List of attributes with nullable: true
     def self.openapi_nullable
       Set.new([
+        :'converted',
         :'oldest_snapshot_date',
         :'total_currency',
         :'total_value',
@@ -124,6 +129,10 @@ module FinaticServer
         self.as_of_date = attributes[:'as_of_date']
       else
         self.as_of_date = nil
+      end
+
+      if attributes.key?(:'converted')
+        self.converted = attributes[:'converted']
       end
 
       if attributes.key?(:'currencies')
@@ -235,6 +244,7 @@ module FinaticServer
       return true if self.equal?(o)
       self.class == o.class &&
           as_of_date == o.as_of_date &&
+          converted == o.converted &&
           currencies == o.currencies &&
           oldest_snapshot_date == o.oldest_snapshot_date &&
           out_of_date_accounts == o.out_of_date_accounts &&
@@ -253,7 +263,7 @@ module FinaticServer
     # Calculates hash code according to all attributes.
     # @return [Integer] Hash code
     def hash
-      [as_of_date, currencies, oldest_snapshot_date, out_of_date_accounts, scope, total_currency, total_value, total_value_by_currency].hash
+      [as_of_date, converted, currencies, oldest_snapshot_date, out_of_date_accounts, scope, total_currency, total_value, total_value_by_currency].hash
     end
 
     # Builds the object from hash
