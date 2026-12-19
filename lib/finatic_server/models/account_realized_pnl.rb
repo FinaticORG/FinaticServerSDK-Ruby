@@ -24,6 +24,8 @@ module FinaticServer
     # True when every computed instrument reconciled.
     attr_accessor :complete
 
+    attr_accessor :converted
+
     attr_accessor :coverage
 
     attr_accessor :currencies
@@ -79,6 +81,7 @@ module FinaticServer
         :'basis' => :'basis',
         :'basis_notice' => :'basisNotice',
         :'complete' => :'complete',
+        :'converted' => :'converted',
         :'coverage' => :'coverage',
         :'currencies' => :'currencies',
         :'end_date' => :'endDate',
@@ -111,6 +114,7 @@ module FinaticServer
         :'basis' => :'String',
         :'basis_notice' => :'String',
         :'complete' => :'Boolean',
+        :'converted' => :'ConvertedTotal',
         :'coverage' => :'RealizedPnlCoverage',
         :'currencies' => :'Array<CurrencyRealizedPnl>',
         :'end_date' => :'Date',
@@ -130,6 +134,7 @@ module FinaticServer
     # List of attributes with nullable: true
     def self.openapi_nullable
       Set.new([
+        :'converted',
         :'coverage',
         :'end_date',
         :'fills_coverage_start',
@@ -171,6 +176,10 @@ module FinaticServer
         self.complete = attributes[:'complete']
       else
         self.complete = nil
+      end
+
+      if attributes.key?(:'converted')
+        self.converted = attributes[:'converted']
       end
 
       if attributes.key?(:'coverage')
@@ -389,6 +398,7 @@ module FinaticServer
           basis == o.basis &&
           basis_notice == o.basis_notice &&
           complete == o.complete &&
+          converted == o.converted &&
           coverage == o.coverage &&
           currencies == o.currencies &&
           end_date == o.end_date &&
@@ -413,7 +423,7 @@ module FinaticServer
     # Calculates hash code according to all attributes.
     # @return [Integer] Hash code
     def hash
-      [basis, basis_notice, complete, coverage, currencies, end_date, fills_coverage_start, method, not_computed, realized_pnl, realized_pnl_by_currency, reconciled_instruments, scope, start_date, total_currency, unreconciled_instruments].hash
+      [basis, basis_notice, complete, converted, coverage, currencies, end_date, fills_coverage_start, method, not_computed, realized_pnl, realized_pnl_by_currency, reconciled_instruments, scope, start_date, total_currency, unreconciled_instruments].hash
     end
 
     # Builds the object from hash
