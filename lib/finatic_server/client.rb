@@ -183,7 +183,7 @@ module FinaticServer
     # session-scoped. Options: see Realtime::Client.
     #
     #   rt = client.realtime
-    #   sub = rt.subscribe(events: ['account.orders.updated']) { |message| puts message['event']['eventId'] }
+    #   sub = rt.subscribe(events: ['order.created']) { |message| puts message['event']['eventId'] }
     def realtime(**options)
       raise FinaticAPIError, 'session not started; call start_session first' if session_id.to_s.empty?
 

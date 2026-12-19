@@ -7,6 +7,12 @@
 - **BREAKING (pagination):** when `has_more` is true but the cursor is missing, repeats any earlier page (including A-B-A loops) or the offset does not advance, pagination raises `FinaticServer::PaginationError` (a `FinaticAPIError`) instead of stopping silently with a truncated list. A single-object `data` is one row, not split into pairs.
 - **Fix (realtime):** events without an `eventId` are no longer dropped as duplicates. The event handler runs outside the client lock, so a slow handler no longer stalls pings, subscribe or close. The TLS handshake is bounded by the connect timeout.
 - **Feature:** every request sends an `X-Request-Id` (one per call, kept across retries), like the Node SDK.
+- **Feature (webhooks):** signature v2. `Finatic-Signature-Timestamp` + `Finatic-Signature-V2` sign `<send time>.<body>`; the replay window is measured on the signed send time (not the body `createdAt`), so late deliveries verify. v1-only deliveries still verify (no freshness check). Verification accepts several secrets for rotation.
+- **BREAKING (webhooks):** the summary events `account.orders.updated` and `account.transactions.updated` are no longer in the event catalog; use the per-item `order.*` / `account.transaction.created` events. `account.risk.updated` is now in the catalog.
+- **Fix (models):** money and open-enum fields of orders, fills and positions (`quantity`, `price`, `commission`, ...) are plain strings instead of `Float`/`String` unions, so an integer quantity no longer reads as nil. JSON numbers are parsed as `BigDecimal` and written as their exact decimal text, never through binary float. Webhook bodies are parsed the same way.
+- **BREAKING (models):** number fields are `String` instead of `Float`; the gem now depends on `bigdecimal`.
+- **Fix (webhooks):** `verify` no longer rejects a validly signed delivery whose data shape is unknown. **BREAKING:** grouped-sync summaries are gone from the API: `decode_grouped_sync`, `GROUPED_SYNC_EVENT_RESOURCES` and `event.sync_summary` are removed. Signature verification is unchanged.
+- **Spec:** regenerated from FinaticAPI develop: adds `create_connect_link`, `rotate_webhook_secret`, `resume_webhook_subscription`, `list_webhook_redeliveries`, `create_webhook_redelivery`, `get_webhook_redelivery`. **BREAKING:** removes `CompanyApi` (mt-ingest-host) and `each_account_resource`, both removed from the API. List `meta` is the typed `PageMeta`.
 
 ## 0.4.1
 
