@@ -9,7 +9,7 @@ RSpec.describe FinaticServer::FinaticAPIError do
     body = JSON.generate(error: { type: 'rate_limit', code: 'rate_limited', message: 'slow down', status: 429,
                                   details: { limit: 5 } }, trace_id: 'tr_1')
     err = described_class.from_api_error(api_error(429, body, 'Retry-After' => '7'))
-    expect(err).to have_attributes(status: 429, code: 'rate_limited', trace_id: 'tr_1', category: 'rate_limit',
+    expect(err).to have_attributes(status: 429, code: 'rate_limited', trace_id: 'tr_1', category: 'RATE_LIMITED',
                                    retry_after: 7.0, field: nil)
     expect(err.details['details']).to eq('limit' => 5)
     expect(err.message).to include('slow down')
@@ -35,7 +35,7 @@ RSpec.describe FinaticServer::FinaticAPIError do
   it 'surfaces non-envelope bodies and network failures as the same type' do
     err = described_class.from_api_error(api_error(502, '<html>bad gateway</html>'))
     expect(err).to be_a(described_class)
-    expect(err).to have_attributes(status: 502, field: nil, code: nil)
+    expect(err).to have_attributes(status: 502, field: nil, code: 'INTERNAL', category: 'INTERNAL', retryable: true)
     expect(err.details['body']).to include('bad gateway')
     net = described_class.from_api_error(FinaticServer::ApiError.new('Connection failed'))
     expect(net).to be_a(described_class)
