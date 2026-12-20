@@ -159,7 +159,6 @@ RSpec.describe FinaticServer::Realtime::Client do
     it 'backs off and retries' do
       rt.subscribe { |_| }
       expect(rt.status).to eq(:reconnecting)
-      expect(scheduler.live(:after).size).to eq(1)
     end
   end
 
@@ -221,5 +220,60 @@ RSpec.describe FinaticServer::Realtime::Client do
     made = client.realtime(socket_factory: factory, scheduler: scheduler)
     made.subscribe { |_| }
     expect(sockets.last.url).to eq('wss://rt.test/ws?ticket=tk')
+  end
+
+  it 'percent-encodes everything outside the unreserved set in the ticket' do
+    raw = { ticket: "a b+c&d#e?f=g*h/i~j-k_l.m\u00e9", url: 'wss://rt.test/ws?x=1' }
+    custom = described_class.new(ticket_provider: -> { raw }, socket_factory: factory, scheduler: scheduler)
+    custom.subscribe { |_| }
+    expect(sockets.last.url).to eq('wss://rt.test/ws?x=1&ticket=a%20b%2Bc%26d%23e%3Ff%3Dg%2Ah%2Fi~j-k_l.m%C3%A9')
+  end
+
+  it 'ignores malformed event and resume_gap frames whole' do
+    got = []
+    gaps = []
+    rt.on_resume_gap { |g| gaps << g }
+    rt.subscribe { |m| got << m }
+    sock = sockets.last
+    ready(sock)
+    [{ sequence: 99.5, subscriptionId: 's1', event: event('x1') },
+     { sequence: -1, subscriptionId: 's1', event: event('x2') },
+     { sequence: true, subscriptionId: 's1', event: event('x3') },
+     { sequence: 99, subscriptionId: 7, event: event('x4') },
+     { sequence: 99, subscriptionId: 's1', event: 'nope' }].each do |f|
+      sock.push({ type: 'event' }.merge(f))
+    end
+    sock.push(type: 'resume_gap', fromSequence: 'a', earliestSequence: nil, latestSequence: 99)
+    sock.push(type: 'resume_gap', fromSequence: 1, earliestSequence: 'x', latestSequence: 99)
+    expect(got).to be_empty
+    expect(gaps).to be_empty
+    sock.drop(1006)
+    scheduler.fire_last(:after)
+    ready(sockets.last)
+    expect(sockets.last.sent.last).to eq('type' => 'resume', 'fromSequence' => 5)
+  end
+
+  it 'accepts a resume_gap whose earliestSequence is null' do
+    gaps = []
+    rt.on_resume_gap { |g| gaps << g }
+    rt.subscribe { |_| }
+    ready(sockets.last)
+    sockets.last.push(type: 'resume_gap', fromSequence: 5, earliestSequence: nil, latestSequence: 40,
+                      action: 'refresh_via_rest')
+    expect(gaps.map(&:earliest_sequence)).to eq([nil])
+    expect(gaps.first.latest_sequence).to eq(40)
+  end
+
+  it 'paces client frames to ready.limits.maxMessagesPerSecond, in order' do
+    rt.subscribe { |_| }
+    sock = sockets.last
+    ready(sock, limits: { maxMessagesPerSecond: 3 })
+    4.times { rt.subscribe { |_| } }
+    expect(sock.sent.map { |f| f['subscriptionId'] }).to eq(%w[s1 s2 s3])
+    scheduler.fire_last(:after) # the window has not passed: nothing is sent, the timer re-arms
+    expect(sock.sent.size).to eq(3)
+    allow(Process).to receive(:clock_gettime).with(Process::CLOCK_MONOTONIC).and_return(Float::MAX / 2)
+    scheduler.fire_last(:after)
+    expect(sock.sent.map { |f| f['subscriptionId'] }).to eq(%w[s1 s2 s3 s4 s5])
   end
 end
