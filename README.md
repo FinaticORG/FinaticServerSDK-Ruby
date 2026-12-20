@@ -83,7 +83,7 @@ Fetch the broker schema, then send an idempotent command. The order is a plain
 Hash with the wire field names (`symbol`, `assetType`, `orderType`, `action`,
 `orderQty`, `price`, `stopPrice`, `timeInForce`); provider-specific fields are
 sent unchanged inside `{"order": ...}`. Send prices and quantities as decimal
-strings (`'190.50'`) or `BigDecimal('190.50')` so they stay exact; never build one with float arithmetic
+strings (`'190.50'`) or `BigDecimal('190.50')` so they stay exact; build sums with `BigDecimal`, not float arithmetic; a `Float` is still accepted and sent as its shortest round-trip digits; amounts are written as exact JSON numbers, never quoted text
 (`0.1 + 0.2`). Responses give money back as strings or `BigDecimal`, never `Float`. A known `assetType`, including the uppercase
 read-model names (`EQUITY`, `OPTION`), is sent as the lowercase wire value.
 

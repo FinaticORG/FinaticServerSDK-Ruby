@@ -101,9 +101,35 @@ RSpec.describe 'decimal conformance vectors (COV15-04)' do
       [value, BigDecimal(value)].each do |v|
         client.place_order('acct_1', { symbol: 'AAPL', assetType: 'equity', orderType: 'limit', action: 'buy', orderQty: v, price: v },
                            idempotency_key: 'k')
-        expect(sent).to include(%("price":"#{value}"))
-        expect(JSON.parse(sent)['order']['orderQty']).to eq(value)
+        expect(sent).to include(%("price":#{vector['expect_wire_number']}}))
+        expect(sent).to include(%("orderQty":#{vector['expect_wire_number']},))
       end
+    end
+  end
+
+  VECTORS['serialize_float'].each do |vector|
+    it "sends the float #{vector['name']} as its shortest round-trip digits" do
+      sent = nil
+      stubs.post('/api/v1/accounts/acct_1/orders') do |env|
+        sent = env.request_body
+        json_response(200, envelope(action: 'PLACE', accepted: true, order: { orderId: 'o', accountId: 'a', status: 'submitted' }))
+      end
+      f = Float(vector['double'])
+      client.place_order('acct_1', { symbol: 'AAPL', orderType: 'limit', orderQty: f, price: f, legs: [{ quantity: f }] },
+                         idempotency_key: 'k')
+      want = vector['expect_wire_number']
+      expect(sent).to include(%("price":#{want},))
+      expect(sent).to include(%("orderQty":#{want},))
+      expect(sent).to include(%("quantity":#{want}}))
+    end
+  end
+
+  VECTORS['serialize_float_reject'].each do |text|
+    it "rejects #{text}" do
+      f = { 'NaN' => Float::NAN, 'Infinity' => Float::INFINITY, '-Infinity' => -Float::INFINITY }.fetch(text)
+      expect do
+        client.place_order('acct_1', { symbol: 'AAPL', price: f }, idempotency_key: 'k')
+      end.to raise_error(ArgumentError)
     end
   end
 
@@ -115,7 +141,7 @@ RSpec.describe 'decimal conformance vectors (COV15-04)' do
     end
     client.place_order('acct_1', { symbol: 'AAPL', assetType: 'equity', orderType: 'limit', action: 'buy', orderQty: 1, price: 187.25 },
                        idempotency_key: 'k')
-    expect(sent).to include('"price":"187.25"')
+    expect(sent).to include('"price":187.25')
   end
 
   class RtScheduler
@@ -137,5 +163,19 @@ RSpec.describe 'decimal conformance vectors (COV15-04)' do
     def send_text(_text); end
     def close(_code = 1000); end
     def push(text) = @on_message.call(text)
+  end
+
+  it 'keeps the decimal field list in step with the shared vectors' do
+    expect(FinaticServer::DECIMAL_FIELDS).to eq(VECTORS['fields'])
+  end
+
+  it 'leaves a numeric-looking string under a non-decimal field quoted' do
+    sent = nil
+    stubs.post('/api/v1/accounts/acct_1/orders') do |env|
+      sent = env.request_body
+      json_response(200, envelope(action: 'PLACE', accepted: true, order: { orderId: 'o', accountId: 'a', status: 'submitted' }))
+    end
+    client.place_order('acct_1', { symbol: 'AAPL', price: '12345678901234567.89', clientOrderId: '187.25' }, idempotency_key: 'k')
+    expect(sent).to include('"price":12345678901234567.89', '"clientOrderId":"187.25"')
   end
 end
