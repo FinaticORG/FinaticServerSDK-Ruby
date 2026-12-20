@@ -80,15 +80,21 @@ carry the SDK header, environment and retry policy.
 ## Place an order (idempotency key)
 
 Fetch the broker schema, then send an idempotent command. The order is a plain
-Hash: provider-specific fields are sent unchanged inside `{"order": ...}`.
+Hash with the wire field names (`symbol`, `assetType`, `orderType`, `action`,
+`orderQty`, `price`, `stopPrice`, `timeInForce`); provider-specific fields are
+sent unchanged inside `{"order": ...}`. Send prices and quantities as decimal
+strings so they stay exact. A known `assetType`, including the uppercase
+read-model names (`EQUITY`, `OPTION`), is sent as the lowercase wire value.
 
 ```ruby
 schema = client.accounts_api.get_order_schemas(account_id, 'place')
 key = FinaticServer.new_idempotency_key # keep it with your order record so a retry reuses it
 result = client.place_order(account_id,
-                            { symbol: 'AAPL', assetType: 'equity', orderType: 'market', action: 'buy', orderQty: 1, timeInForce: 'day' },
+                            { symbol: 'AAPL', assetType: 'equity', orderType: 'limit', action: 'buy', orderQty: '1',
+                              price: '190.50', timeInForce: 'day' },
                             idempotency_key: key)
-client.modify_order(account_id, order_id, { limitPrice: '190.10' }, idempotency_key: FinaticServer.new_idempotency_key)
+# Modify sends only the changed fields, with their wire names: orderQty, price, stopPrice, timeInForce.
+client.modify_order(account_id, order_id, { price: '190.10', orderQty: '2' }, idempotency_key: FinaticServer.new_idempotency_key)
 client.cancel_order(account_id, order_id, idempotency_key: FinaticServer.new_idempotency_key)
 ```
 

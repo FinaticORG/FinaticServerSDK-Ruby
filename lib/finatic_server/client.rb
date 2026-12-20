@@ -11,6 +11,18 @@ module FinaticServer
                        :provided_user_id_rejected, :portal_connection_management_pending,
                        :expires_at, :raw, keyword_init: true) do
     alias_method :authenticated?, :authenticated
+
+    # The session id and raw response are credentials: never printed.
+    def inspect
+      "#<struct FinaticServer::Session session_id=#{session_id ? '[REDACTED]' : 'nil'} company_id=#{company_id.inspect} " \
+        "user_id=#{user_id.inspect} status=#{status.inspect} authenticated=#{authenticated.inspect} " \
+        "provided_user_id_rejected=#{provided_user_id_rejected.inspect} " \
+        "portal_connection_management_pending=#{portal_connection_management_pending.inspect} " \
+        "expires_at=#{expires_at.inspect}>"
+    end
+    alias_method :to_s, :inspect
+
+    def pretty_print(q) = q.text(inspect)
   end
 
   # Hand-written entry point. Keep it on your backend: it holds the company
@@ -74,6 +86,15 @@ module FinaticServer
 
     def config = @api_client.config
 
+    # Never prints the API key or session id (p, pp, consoles, error reporters).
+    def inspect
+      "#<#{self.class.name} environment=#{@environment.inspect} api_key=[REDACTED] " \
+        "session=#{session_id.to_s.empty? ? 'none' : '[REDACTED]'}>"
+    end
+    alias to_s inspect
+
+    def pretty_print(q) = q.text(inspect)
+
     # Current session id (nil before start_session).
     def session_id = config.api_key['x-session-id']
 
@@ -132,14 +153,21 @@ module FinaticServer
     # unchanged inside {"order": ...}. idempotency_key is required, which also
     # makes the call safe to retry. Returns the command result data.
     #
-    #   client.place_order('acct_1', { symbol: 'AAPL', assetType: 'equity', orderType: 'market', action: 'buy', orderQty: 1, timeInForce: 'day' },
+    # Send prices and quantities as decimal strings. A known assetType (also the
+    # uppercase read-model names EQUITY, OPTION, ...) is sent as the wire value.
+    #
+    #   client.place_order('acct_1', { symbol: 'AAPL', assetType: 'equity', orderType: 'limit', action: 'buy',
+    #                                  orderQty: '1', price: '190.50', timeInForce: 'day' },
     #                      idempotency_key: 'partner-order-123')
     def place_order(account_id, order, idempotency_key:, broker: nil)
       body = order_command(order, broker)
       success_data(call { accounts_api.place_order(account_id, require_key(idempotency_key), body) })
     end
 
-    # Modify an order (same body rules as place_order).
+    # Modify an order (same body rules as place_order). Send only the fields
+    # that change, with their wire names: orderQty, price, stopPrice, timeInForce.
+    #
+    #   client.modify_order('acct_1', 'ord_1', { price: '190.10', orderQty: '2' }, idempotency_key: key)
     def modify_order(account_id, order_id, order, idempotency_key:, broker: nil)
       body = order_command(order, broker)
       success_data(call { accounts_api.modify_order(account_id, order_id, require_key(idempotency_key), body) })
@@ -213,9 +241,27 @@ module FinaticServer
     def order_command(order, broker)
       raise ArgumentError, 'order must be a Hash of broker order fields' unless order.is_a?(Hash)
 
-      attrs = { order: order.transform_keys(&:to_s) }
+      attrs = { order: normalize_asset_type(order.transform_keys(&:to_s)) }
       attrs[:broker] = broker if broker
       AccountOrderCommandRequest.new(attrs)
+    end
+
+    # Canonical and uppercase read-model asset types mapped to the order wire
+    # value (same table as the Node SDK's toOrderAssetTypeWire).
+    ORDER_ASSET_TYPES = {
+      'EQUITY' => 'equity', 'OPTION' => 'equity_option', 'EQUITY_OPTION' => 'equity_option', 'CRYPTO' => 'crypto',
+      'FUTURE' => 'future', 'FUTURE_OPTION' => 'future_option', 'FOREX' => 'forex', 'BOND' => 'bond', 'CFD' => 'cfd',
+      'EVENT_CONTRACT' => 'event_contract'
+    }.freeze
+    private_constant :ORDER_ASSET_TYPES
+
+    def normalize_asset_type(order)
+      %w[assetType asset_type].each do |key|
+        value = order[key]
+        wire = value.is_a?(String) || value.is_a?(Symbol) ? ORDER_ASSET_TYPES[value.to_s.strip.upcase] : nil
+        order[key] = wire if wire
+      end
+      order
     end
 
     def require_key(idempotency_key)

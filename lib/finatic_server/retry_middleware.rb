@@ -2,6 +2,7 @@
 # Hand-written (not generated).
 
 require 'faraday'
+require 'securerandom'
 require 'time'
 
 module FinaticServer
@@ -61,6 +62,8 @@ module FinaticServer
 
     def call(env)
       env.request_headers[SDK_HEADER_NAME] = SDK_HEADER_VALUE
+      # One id per call, kept across retries (same as the Node SDK).
+      env.request_headers['X-Request-Id'] ||= SecureRandom.uuid
       retryable = @max_retries.positive? && self.class.retryable_request?(env.method, env.request_headers)
       request_body = env.body
       attempt = 0

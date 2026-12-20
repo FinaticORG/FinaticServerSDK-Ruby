@@ -43,6 +43,14 @@ RSpec.describe FinaticServer::FinaticAPIError do
     expect(net.message).to include('Connection failed')
   end
 
+  it 'keeps headers out of the message and cuts a long body' do
+    html = "<html>#{'x' * 2000}</html>"
+    err = described_class.from_api_error(api_error(502, html, 'Set-Cookie' => 'session=SECRET'))
+    expect(err.message).not_to include('SECRET')
+    expect(err.message).not_to include('Response headers')
+    expect(err.message.length).to be < 600
+  end
+
   it 'reads an HTTP-date Retry-After' do
     date = (Time.now + 30).httpdate
     err = described_class.from_api_error(api_error(503, '{}', 'retry-after' => date))

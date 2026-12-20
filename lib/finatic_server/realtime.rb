@@ -137,7 +137,7 @@ module FinaticServer
         ssl = OpenSSL::SSL::SSLSocket.new(tcp, OpenSSL::SSL::SSLContext.new.tap { |c| c.set_params })
         ssl.hostname = uri.host
         ssl.sync_close = true
-        ssl.connect
+        Timeout.timeout(CONNECT_TIMEOUT) { ssl.connect }
         ssl
       rescue StandardError
         tcp&.close
@@ -411,7 +411,10 @@ module FinaticServer
         end
         return unless frame.is_a?(Hash)
 
-        @lock.synchronize do
+        # The event handler runs after the lock is released, so a slow handler
+        # never stalls pings, subscribe or close (COV15-11). Messages arrive on
+        # one reader thread, so handlers still run in order.
+        deliver = @lock.synchronize do
           case frame['type']
           when 'ready' then handle_ready(frame)
           when 'event' then handle_event(frame)
@@ -420,6 +423,7 @@ module FinaticServer
           when 'error' then handle_server_error(frame)
           end
         end
+        deliver.call if deliver.is_a?(Proc)
       end
 
       def handle_ready(frame)
@@ -448,15 +452,19 @@ module FinaticServer
         @last_sequence = [@last_sequence || 0, sequence].max
         return if sub.nil? || duplicate?(sub[:id], event['eventId'])
 
-        begin
-          sub[:handler].call(Message.new(sequence: sequence, subscription_id: sub[:id], event: event))
+        message = Message.new(sequence: sequence, subscription_id: sub[:id], event: event)
+        lambda do
+          sub[:handler].call(message)
         rescue StandardError => e
           emit_error(RealtimeError.new(e.message, 'handler_error', sub[:id]))
         end
       end
 
       # At-least-once delivery: skip an event already handled for this subscription.
+      # An event without an id is never a duplicate (COV15-15).
       def duplicate?(subscription_id, event_id)
+        return false if event_id.nil? || event_id.to_s.empty?
+
         key = "#{subscription_id}:#{event_id}"
         return true if @seen.key?(key)
 

@@ -59,7 +59,7 @@ module FinaticServer
         end
 
         if config.debugging
-          config.logger.debug "HTTP response body ~BEGIN~\n#{response.body}\n~END~\n"
+          config.logger.debug "HTTP response body: #{response.body.to_s.bytesize} bytes (not logged: may hold secrets)"
         end
 
         unless response.success?
@@ -112,7 +112,7 @@ module FinaticServer
       if [:post, :patch, :put, :delete].include?(http_method)
         req_body = build_request_body(header_params, form_params, opts[:body])
         if config.debugging
-          config.logger.debug "HTTP request body param ~BEGIN~\n#{req_body}\n~END~\n"
+          config.logger.debug "HTTP request body: #{req_body.to_s.bytesize} bytes (not logged: may hold secrets)"
         end
       end
       request.headers = header_params

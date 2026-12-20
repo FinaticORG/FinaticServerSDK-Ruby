@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- **Security:** `inspect`/`to_s`/`pp` of `Client`, `Configuration` and `Session` never print the API key or session id. `config.debugging` no longer logs request or response bodies (they carry session ids, webhook secrets and realtime tickets); it logs their size. An invalid portal URL error no longer quotes the URL. `FinaticAPIError` messages no longer include response headers or the whole body; a non-JSON body is cut to 500 characters (the full body stays in `details['body']`).
+- **Fix (orders):** README, doc comments and specs use the wire fields `orderQty`, `action`, `price` and `stopPrice` (the modify example used `limitPrice`). A known `assetType`, including the uppercase read-model names (`EQUITY`, `OPTION`), is sent as the lowercase wire value.
+- **BREAKING (pagination):** when `has_more` is true but the cursor is missing, repeats any earlier page (including A-B-A loops) or the offset does not advance, pagination raises `FinaticServer::PaginationError` (a `FinaticAPIError`) instead of stopping silently with a truncated list. A single-object `data` is one row, not split into pairs.
+- **Fix (realtime):** events without an `eventId` are no longer dropped as duplicates. The event handler runs outside the client lock, so a slow handler no longer stalls pings, subscribe or close. The TLS handshake is bounded by the connect timeout.
+- **Feature:** every request sends an `X-Request-Id` (one per call, kept across retries), like the Node SDK.
+
 ## 0.4.1
 
 ### Fixes
