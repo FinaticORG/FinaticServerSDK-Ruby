@@ -27,14 +27,39 @@ RSpec.describe 'FinaticServer::Client pagination' do
     expect(tokens).to eq([nil, 'p2'])
   end
 
-  it 'stops on a repeated token' do
+  it 'raises PaginationError on a repeated token after yielding the rows' do
     calls = 0
     stubs.get('/api/v1/accounts/acct_1/transactions') do
       calls += 1
       json_response(200, envelope([{ id: 't', accountId: 'acct_1', transactionType: 'BUY', transactionDate: '2026-12-01T00:00:00Z', transactionAmount: 1.5, unitCode: 'USD', status: 'POSTED' }], limit: 2, has_more: true, next_page_token: 'same'))
     end
-    expect(client.each_transaction('acct_1').to_a.size).to eq(2)
+    rows = []
+    expect { client.each_transaction('acct_1').each { |row| rows << row } }.to raise_error(FinaticServer::PaginationError)
+    expect(rows.size).to eq(2)
     expect(calls).to eq(2)
+  end
+
+  it 'catches an A-B-A token loop and a missing cursor' do
+    tokens = %w[A B A]
+    calls = 0
+    loop_enum = FinaticServer::Pagination.paginate do |_opts|
+      calls += 1
+      Struct.new(:error, :success).new(nil, Struct.new(:data, :meta).new([calls], { 'has_more' => true, 'next_page_token' => tokens[calls - 1] }))
+    end
+    expect { loop_enum.to_a }.to raise_error(FinaticServer::PaginationError, /repeats/)
+    expect(calls).to eq(3)
+
+    missing = FinaticServer::Pagination.paginate do |_opts|
+      Struct.new(:error, :success).new(nil, Struct.new(:data, :meta).new([1], { 'has_more' => true }))
+    end
+    expect { missing.to_a }.to raise_error(FinaticServer::PaginationError, /no next_page_token/)
+  end
+
+  it 'treats a single-object data payload as one row' do
+    single = FinaticServer::Pagination.paginate do |_opts|
+      Struct.new(:error, :success).new(nil, Struct.new(:data, :meta).new({ 'a' => 1, 'b' => 2 }, { 'has_more' => false }))
+    end
+    expect(single.to_a).to eq([{ 'a' => 1, 'b' => 2 }])
   end
 
   it 'follows meta.next_offset for order fills' do
@@ -99,13 +124,16 @@ RSpec.describe 'FinaticServer::Client#paginate' do
     expect(enum.lazy.map(&:order_id).to_a).to eq(%w[o1 o2 o3])
   end
 
-  it 'pages in offset mode and stops when the offset does not advance' do
+  it 'pages in offset mode and raises when the offset does not advance' do
     offsets = []
     stubs.get('/api/v1/accounts/acct_1/orders/o/fills') do |env|
       offsets << env.params['offset']
       json_response(200, envelope([fill('f1')], limit: 2, has_more: true, next_offset: 0))
     end
-    rows = client.paginate(mode: :offset) { |opts| client.accounts_api.list_order_fills('acct_1', 'o', opts) }.to_a
+    rows = []
+    expect do
+      client.paginate(mode: :offset) { |opts| client.accounts_api.list_order_fills('acct_1', 'o', opts) }.each { |r| rows << r }
+    end.to raise_error(FinaticServer::PaginationError, /does not advance/)
     expect(rows.size).to eq(1)
     expect(offsets).to eq([nil])
   end

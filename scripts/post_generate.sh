@@ -41,3 +41,21 @@ patch("lib/finatic_server/api_model_base.rb",
       "      when :String\n        value.to_s\n",
       "      when :String\n        value.is_a?(BigDecimal) ? value.to_s('F') : value.to_s\n")
 PY
+
+# config.debugging logs no bodies (COV15-08): request and response bodies carry session ids, webhook secrets
+# and realtime tickets. Only the size is logged. (Headers were never logged.)
+python3 - <<'PY'
+import pathlib
+p = pathlib.Path("lib/finatic_server/api_client.rb")
+text = p.read_text()
+for old, new in [
+    ('config.logger.debug "HTTP response body ~BEGIN~\\n#{response.body}\\n~END~\\n"',
+     'config.logger.debug "HTTP response body: #{response.body.to_s.bytesize} bytes (not logged: may hold secrets)"'),
+    ('config.logger.debug "HTTP request body param ~BEGIN~\\n#{req_body}\\n~END~\\n"',
+     'config.logger.debug "HTTP request body: #{req_body.to_s.bytesize} bytes (not logged: may hold secrets)"'),
+]:
+    if text.count(old) != 1:
+        raise SystemExit(f"post_generate: pattern not found in api_client.rb: {old!r}")
+    text = text.replace(old, new)
+p.write_text(text)
+PY

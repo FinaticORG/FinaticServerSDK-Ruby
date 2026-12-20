@@ -136,12 +136,23 @@ module FinaticServer
                 elsif parsed.is_a?(Hash) && present?(parsed['message'])
                   parsed['message']
                 end
-      message ||= err.message
+      # Never err.message: the generated text holds every response header and
+      # the whole body. A non-JSON body is quoted, cut to MESSAGE_BODY_LIMIT.
+      message ||= truncate(body) if parsed.nil? && !body.to_s.strip.empty?
+      message ||= err.instance_variable_get(:@message).to_s
       category = normalize_category(nil, nil, message, status)
       new(message, status: status, code: category, category: category, trace_id: envelope_trace || trace_id,
                    details: detail ? parsed : { 'body' => body }, field: detail ? extract_field({}, detail) : nil,
                    retry_after: retry_after)
     end
+
+    MESSAGE_BODY_LIMIT = 500
+
+    def self.truncate(text)
+      text = text.to_s.strip
+      text.length > MESSAGE_BODY_LIMIT ? "#{text[0, MESSAGE_BODY_LIMIT]}..." : text
+    end
+    private_class_method :truncate
 
     def self.header(headers, name)
       value = (headers || {}).find { |k, _| k.to_s.casecmp?(name) }&.last

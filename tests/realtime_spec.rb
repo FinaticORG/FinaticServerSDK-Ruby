@@ -83,6 +83,23 @@ RSpec.describe FinaticServer::Realtime::Client do
     expect(got.map { |m| [m.sequence, m.event['eventId']] }).to eq([[6, 'e1']])
   end
 
+  it 'delivers every event that has no eventId (no dedupe key)' do
+    got = []
+    rt.subscribe { |m| got << m.sequence }
+    ready(sockets.last)
+    sockets.last.push(type: 'event', sequence: 6, subscriptionId: 's1', event: { 'eventType' => 'x' })
+    sockets.last.push(type: 'event', sequence: 7, subscriptionId: 's1', event: { 'eventType' => 'x' })
+    expect(got).to eq([6, 7])
+  end
+
+  it 'runs the event handler outside the client lock' do
+    held = nil
+    rt.subscribe { held = rt.instance_variable_get(:@lock).mon_owned? }
+    ready(sockets.last)
+    sockets.last.push(type: 'event', sequence: 6, subscriptionId: 's1', event: event('e1'))
+    expect(held).to be(false)
+  end
+
   it 'routes handler exceptions to on_error' do
     errors = []
     rt.on_error { |e| errors << e }
