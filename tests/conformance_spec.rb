@@ -145,7 +145,7 @@ RSpec.describe 'conformance vectors' do
     end
 
     class ConfSocket
-      attr_reader :sent, :url
+      attr_reader :sent, :url, :auth
 
       def initialize(url, on_message, on_close)
         @url = url
@@ -154,7 +154,10 @@ RSpec.describe 'conformance vectors' do
         @sent = []
       end
 
-      def send_text(text) = @sent << JSON.parse(text)
+      def send_text(text)
+        frame = JSON.parse(text)
+        frame['type'] == 'auth' ? (@auth ||= []) << frame : @sent << frame
+      end
       def close(_code = 1000) = nil
       def push(frame) = @on_message.call(JSON.generate(frame))
       def drop(code) = @on_close.call(code)
@@ -186,7 +189,9 @@ RSpec.describe 'conformance vectors' do
       expect(rt_mod::FATAL_TICKET_STATUSES.sort).to eq(vectors['fatal_ticket_statuses'].sort)
       rt = build
       rt.subscribe { |_| }
-      expect(@sockets.last.url).to include("#{c['ticket_query_parameter']}=t1")
+      # The ticket now travels in the first auth message; the vector parameter stays for the deprecated legacy path.
+      expect(@sockets.last.url).not_to include("#{c['ticket_query_parameter']}=")
+      expect(@sockets.last.auth.first['ticket']).to eq('t1')
     end
 
     vectors['ticket_failures'].each do |kase|
