@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 # Hand-written (not generated).
 
+require 'bigdecimal'
 require 'uri'
 
 module FinaticServer
@@ -241,9 +242,24 @@ module FinaticServer
     def order_command(order, broker)
       raise ArgumentError, 'order must be a Hash of broker order fields' unless order.is_a?(Hash)
 
-      attrs = { order: normalize_asset_type(order.transform_keys(&:to_s)) }
+      attrs = { order: exact_decimal_fields(normalize_asset_type(order.transform_keys(&:to_s))) }
       attrs[:broker] = broker if broker
       AccountOrderCommandRequest.new(attrs)
+    end
+
+    MONEY_KEY = /(qty|quantity|price|amount|notional|value|fee|commission|rate)\z/i
+    private_constant :MONEY_KEY
+
+    # Money-like order fields never go out as a binary float or as BigDecimal's "0.1e1": a BigDecimal becomes its
+    # plain digits and a Float its shortest decimal text (COV15-04). Strings and Integers pass untouched.
+    def exact_decimal_fields(order)
+      order.each_with_object({}) do |(key, value), out|
+        out[key] =
+          if key.match?(MONEY_KEY) && value.is_a?(BigDecimal) then value.to_s('F')
+          elsif key.match?(MONEY_KEY) && value.is_a?(Float) && value.finite? then BigDecimal(value.to_s).to_s('F')
+          else value
+          end
+      end
     end
 
     # Canonical and uppercase read-model asset types mapped to the order wire
