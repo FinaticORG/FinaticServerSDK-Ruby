@@ -1,13 +1,11 @@
 name: Release
 
-# Tag-driven: pushing vX.Y.Z on main verifies the version, runs the tests,
-# builds the gem, creates the GitHub release from the CHANGELOG entry (gem
-# attached), and opens a version-sync pull request against develop. The
-# publish job pushes that same gem to rubygems.org with trusted publishing
-# (OIDC, no API key) from the "rubygems" environment. OIDC has no secret to
-# detect, so publishing is gated on the repo variable RUBYGEMS_PUBLISH == 'true'
-# (set it once the rubygems.org trusted publisher exists); otherwise the job is
-# skipped with a notice.
+# Tag-driven thin caller (logic: FinaticORG/.github sdk-release.yml). Pushing vX.Y.Z on main verifies the
+# tag against the version source + mirrors, runs the tests, builds the artifacts, creates the GitHub release
+# from the CHANGELOG entry and opens the develop version-sync PR; then the `publish` job below publishes.
+# Builds the gem (attached to the GitHub release); the publish job pushes that same gem to rubygems.org
+# with trusted publishing (OIDC, no API key) from the "rubygems" environment, gated on the repo variable
+# RUBYGEMS_PUBLISH == 'true'. Keep this file name: the rubygems.org trusted publisher is bound to release.yml.
 
 on:
   push:
@@ -23,84 +21,17 @@ concurrency:
 
 jobs:
   release:
-    runs-on: ubuntu-latest
-    outputs:
-      version: ${{ steps.version.outputs.version }}
-    env:
-      TAG: ${{ github.ref_name }}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-      - uses: ruby/setup-ruby@v1
-        with:
-          ruby-version: "3.3"
-          bundler-cache: true
-      - name: Verify tag
-        id: version
-        run: |
-          VERSION="${TAG#v}"
-          CURRENT=$(scripts/get_version.sh)
-          if [ "$VERSION" != "$CURRENT" ]; then
-            echo "::error::Tag $TAG does not match lib/finatic_server/version.rb ($CURRENT). Run Prepare release first."
-            exit 1
-          fi
-          if ! git branch -r --contains "$GITHUB_SHA" | grep -qx '  origin/main'; then
-            echo "::error::$TAG is not on main."
-            exit 1
-          fi
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          scripts/changelog_entry.py "$VERSION" > "$RUNNER_TEMP/notes.md"
-      - name: Test
-        run: bundle exec rspec
-      - name: Build gem
-        run: gem build finatic_server.gemspec --output "finatic_server-${{ steps.version.outputs.version }}.gem"
-      - name: GitHub release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GEM: finatic_server-${{ steps.version.outputs.version }}.gem
-        run: |
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            echo "Release $TAG already exists."
-          else
-            gh release create "$TAG" "$GEM" --verify-tag --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md"
-          fi
-      - name: Keep the gem for the publish job
-        uses: actions/upload-artifact@v7
-        with:
-          name: gem
-          path: finatic_server-${{ steps.version.outputs.version }}.gem
-          if-no-files-found: error
-      - name: Open develop version sync pull request
-        env:
-          GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ steps.version.outputs.version }}
-        run: |
-          BRANCH="chore/release-v${VERSION}-develop"
-          cp CHANGELOG.md "$RUNNER_TEMP/released-CHANGELOG.md"
-          cp scripts/release_changelog.py "$RUNNER_TEMP/release_changelog.py"
-          git fetch origin develop
-          git checkout -B "$BRANCH" origin/develop
-          scripts/set_version.sh "$VERSION"
-          python3 "$RUNNER_TEMP/release_changelog.py" --version "$VERSION" --sync-from "$RUNNER_TEMP/released-CHANGELOG.md"
-          rm -f ./*.gem
-          if [ -z "$(git status --porcelain --untracked-files=all -- . ':(exclude)build')" ]; then
-            echo "develop already carries v${VERSION}."
-            exit 0
-          fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
-          git commit -m "chore(release): sync v${VERSION} to develop"
-          git push --force origin "HEAD:${BRANCH}"
-          owner="${GITHUB_REPOSITORY%%/*}"
-          open=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&head=$owner:$BRANCH" --jq 'length')
-          if [ "$open" = "0" ]; then
-            gh api "repos/$GITHUB_REPOSITORY/pulls" -X POST \
-              -f title="chore(release): sync v${VERSION} to develop" -f head="$BRANCH" -f base=develop \
-              -f body="v${VERSION} was released from main; this sets develop's version to ${VERSION} and copies the released CHANGELOG entry." \
-              || echo "::warning::Could not open the develop version sync PR (Actions may not be allowed to create PRs)."
-          fi
+    uses: FinaticORG/.github/.github/workflows/sdk-release.yml@4fc4102c0cb18f18e25a9d77866fb01d0c4aafc5
+    with:
+      tooling_ref: 4fc4102c0cb18f18e25a9d77866fb01d0c4aafc5
+      toolchain: ruby
+      toolchain_version: "3.3"
+      test_cmd: |
+        bundle exec rspec
+      build_cmd: |
+        gem build finatic_server.gemspec --output "finatic_server-$(scripts/tooling.sh version get).gem"
+      artifact_paths: |
+        finatic_server-*.gem
 
   publish:
     name: publish (rubygems.org, trusted publishing)
@@ -123,10 +54,10 @@ jobs:
             echo "::notice::Repo variable RUBYGEMS_PUBLISH is not 'true'; skipping the rubygems.org push. The gem is attached to the GitHub release."
             echo "ready=false" >> "$GITHUB_OUTPUT"
           fi
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         if: steps.gate.outputs.ready == 'true'
         with:
-          name: gem
+          name: release-artifacts
       - uses: ruby/setup-ruby@v1
         if: steps.gate.outputs.ready == 'true'
         with:
