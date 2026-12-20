@@ -94,7 +94,7 @@ module FinaticServer
         :'out_of_date_accounts' => :'Array<OutOfDateAccount>',
         :'scope' => :'String',
         :'total_currency' => :'String',
-        :'total_value' => :'Float',
+        :'total_value' => :'String',
         :'total_value_by_currency' => :'Hash<String, TotalvaluebycurrencyValue>'
       }
     end

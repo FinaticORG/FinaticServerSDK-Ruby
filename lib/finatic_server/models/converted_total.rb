@@ -101,7 +101,7 @@ module FinaticServer
         :'rate_date' => :'Date',
         :'rate_type' => :'String',
         :'source' => :'String',
-        :'total' => :'Float'
+        :'total' => :'String'
       }
     end
 

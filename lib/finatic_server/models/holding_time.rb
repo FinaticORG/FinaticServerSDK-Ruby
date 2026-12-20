@@ -50,11 +50,11 @@ module FinaticServer
     # Attribute type mapping.
     def self.openapi_types
       {
-        :'average_hours' => :'Float',
-        :'average_loss_hours' => :'Float',
-        :'average_win_hours' => :'Float',
+        :'average_hours' => :'String',
+        :'average_loss_hours' => :'String',
+        :'average_win_hours' => :'String',
         :'buckets' => :'Array<HoldingBucket>',
-        :'median_hours' => :'Float'
+        :'median_hours' => :'String'
       }
     end
 

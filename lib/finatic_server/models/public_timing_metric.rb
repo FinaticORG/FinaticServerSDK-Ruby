@@ -78,8 +78,8 @@ module FinaticServer
     def self.openapi_types
       {
         :'min_samples' => :'Integer',
-        :'p50' => :'Float',
-        :'p95' => :'Float',
+        :'p50' => :'String',
+        :'p95' => :'String',
         :'sample_count' => :'Integer',
         :'status' => :'TimingStatus',
         :'unit' => :'TimingUnit'

@@ -69,7 +69,7 @@ module FinaticServer
       {
         :'basis' => :'String',
         :'date' => :'Date',
-        :'value' => :'Float'
+        :'value' => :'String'
       }
     end
 

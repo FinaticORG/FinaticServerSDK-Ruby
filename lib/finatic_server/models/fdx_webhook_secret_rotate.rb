@@ -14,16 +14,15 @@ require 'date'
 require 'time'
 
 module FinaticServer
-  class ObjectListPayload < ApiModelBase
-    attr_accessor :data
-
-    attr_accessor :meta
+  # Rotate a webhook endpoint's signing secret.
+  class FDXWebhookSecretRotate < ApiModelBase
+    # Hours the previous secret stays valid. During the overlap each delivery carries `Finatic-Signature` (new secret) and `Finatic-Signature-Previous` (previous secret). 0 replaces the secret at once.
+    attr_accessor :overlap_hours
 
     # Attribute mapping from ruby-style variable name to JSON key.
     def self.attribute_map
       {
-        :'data' => :'data',
-        :'meta' => :'meta'
+        :'overlap_hours' => :'overlapHours'
       }
     end
 
@@ -40,16 +39,13 @@ module FinaticServer
     # Attribute type mapping.
     def self.openapi_types
       {
-        :'data' => :'Array<Hash<String, Object>>',
-        :'meta' => :'Hash<String, Object>'
+        :'overlap_hours' => :'Integer'
       }
     end
 
     # List of attributes with nullable: true
     def self.openapi_nullable
       Set.new([
-        :'data',
-        :'meta'
       ])
     end
 
@@ -57,28 +53,22 @@ module FinaticServer
     # @param [Hash] attributes Model attributes in the form of hash
     def initialize(attributes = {})
       if (!attributes.is_a?(Hash))
-        fail ArgumentError, "The input argument (attributes) must be a hash in `FinaticServer::ObjectListPayload` initialize method"
+        fail ArgumentError, "The input argument (attributes) must be a hash in `FinaticServer::FDXWebhookSecretRotate` initialize method"
       end
 
       # check to see if the attribute exists and convert string to symbol for hash key
       acceptable_attribute_map = self.class.acceptable_attribute_map
       attributes = attributes.each_with_object({}) { |(k, v), h|
         if (!acceptable_attribute_map.key?(k.to_sym))
-          fail ArgumentError, "`#{k}` is not a valid attribute in `FinaticServer::ObjectListPayload`. Please check the name to make sure it's valid. List of attributes: " + acceptable_attribute_map.keys.inspect
+          fail ArgumentError, "`#{k}` is not a valid attribute in `FinaticServer::FDXWebhookSecretRotate`. Please check the name to make sure it's valid. List of attributes: " + acceptable_attribute_map.keys.inspect
         end
         h[k.to_sym] = v
       }
 
-      if attributes.key?(:'data')
-        if (value = attributes[:'data']).is_a?(Array)
-          self.data = value
-        end
-      end
-
-      if attributes.key?(:'meta')
-        if (value = attributes[:'meta']).is_a?(Hash)
-          self.meta = value
-        end
+      if attributes.key?(:'overlap_hours')
+        self.overlap_hours = attributes[:'overlap_hours']
+      else
+        self.overlap_hours = 24
       end
     end
 
@@ -87,6 +77,14 @@ module FinaticServer
     def list_invalid_properties
       warn '[DEPRECATED] the `list_invalid_properties` method is obsolete'
       invalid_properties = Array.new
+      if !@overlap_hours.nil? && @overlap_hours > 168
+        invalid_properties.push('invalid value for "overlap_hours", must be smaller than or equal to 168.')
+      end
+
+      if !@overlap_hours.nil? && @overlap_hours < 0
+        invalid_properties.push('invalid value for "overlap_hours", must be greater than or equal to 0.')
+      end
+
       invalid_properties
     end
 
@@ -94,7 +92,27 @@ module FinaticServer
     # @return true if the model is valid
     def valid?
       warn '[DEPRECATED] the `valid?` method is obsolete'
+      return false if !@overlap_hours.nil? && @overlap_hours > 168
+      return false if !@overlap_hours.nil? && @overlap_hours < 0
       true
+    end
+
+    # Custom attribute writer method with validation
+    # @param [Object] overlap_hours Value to be assigned
+    def overlap_hours=(overlap_hours)
+      if overlap_hours.nil?
+        fail ArgumentError, 'overlap_hours cannot be nil'
+      end
+
+      if overlap_hours > 168
+        fail ArgumentError, 'invalid value for "overlap_hours", must be smaller than or equal to 168.'
+      end
+
+      if overlap_hours < 0
+        fail ArgumentError, 'invalid value for "overlap_hours", must be greater than or equal to 0.'
+      end
+
+      @overlap_hours = overlap_hours
     end
 
     # Checks equality by comparing each attribute.
@@ -102,8 +120,7 @@ module FinaticServer
     def ==(o)
       return true if self.equal?(o)
       self.class == o.class &&
-          data == o.data &&
-          meta == o.meta
+          overlap_hours == o.overlap_hours
     end
 
     # @see the `==` method
@@ -115,7 +132,7 @@ module FinaticServer
     # Calculates hash code according to all attributes.
     # @return [Integer] Hash code
     def hash
-      [data, meta].hash
+      [overlap_hours].hash
     end
 
     # Builds the object from hash

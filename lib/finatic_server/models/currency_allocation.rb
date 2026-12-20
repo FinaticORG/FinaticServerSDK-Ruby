@@ -106,19 +106,19 @@ module FinaticServer
         :'by_broker' => :'Array<AllocationBucket>',
         :'by_symbol' => :'Array<AllocationBucket>',
         :'by_user' => :'Array<AllocationBucket>',
-        :'cash' => :'Float',
+        :'cash' => :'String',
         :'concentration' => :'Concentration',
         :'currency' => :'String',
         :'missing_account_ids' => :'Array<String>',
         :'missing_accounts' => :'Integer',
         :'notional_exposure' => :'Array<AllocationBucket>',
-        :'observed_total_value' => :'Float',
+        :'observed_total_value' => :'String',
         :'open_positions' => :'Array<OpenPosition>',
         :'open_positions_total' => :'Integer',
         :'partial' => :'Boolean',
-        :'positions_value' => :'Float',
-        :'total_value' => :'Float',
-        :'unattributed_value' => :'Float'
+        :'positions_value' => :'String',
+        :'total_value' => :'String',
+        :'unattributed_value' => :'String'
       }
     end
 

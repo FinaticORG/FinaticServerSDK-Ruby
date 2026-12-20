@@ -14,41 +14,21 @@ require 'date'
 require 'time'
 
 module FinaticServer
-  class MtIngestDnsRecord < ApiModelBase
-    attr_accessor :name
+  # A one-time Connect link for the personal key's own owner.
+  class ConnectLinkResponseData < ApiModelBase
+    # Open this on finatic.dev as the key's owner. Single use, valid for 15 minutes; the owner signs in, logs in to the broker on Finatic's own page and picks the accounts to share.
+    attr_accessor :connect_url
 
-    attr_accessor :type
+    attr_accessor :expires_at
 
-    attr_accessor :value
-
-    class EnumAttributeValidator
-      attr_reader :datatype
-      attr_reader :allowable_values
-
-      def initialize(datatype, allowable_values)
-        @allowable_values = allowable_values.map do |value|
-          case datatype.to_s
-          when /Integer/i
-            value.to_i
-          when /Float/i
-            value.to_f
-          else
-            value
-          end
-        end
-      end
-
-      def valid?(value)
-        !value || allowable_values.include?(value)
-      end
-    end
+    attr_accessor :session_id
 
     # Attribute mapping from ruby-style variable name to JSON key.
     def self.attribute_map
       {
-        :'name' => :'name',
-        :'type' => :'type',
-        :'value' => :'value'
+        :'connect_url' => :'connectUrl',
+        :'expires_at' => :'expiresAt',
+        :'session_id' => :'sessionId'
       }
     end
 
@@ -65,9 +45,9 @@ module FinaticServer
     # Attribute type mapping.
     def self.openapi_types
       {
-        :'name' => :'String',
-        :'type' => :'String',
-        :'value' => :'String'
+        :'connect_url' => :'String',
+        :'expires_at' => :'Time',
+        :'session_id' => :'String'
       }
     end
 
@@ -81,34 +61,34 @@ module FinaticServer
     # @param [Hash] attributes Model attributes in the form of hash
     def initialize(attributes = {})
       if (!attributes.is_a?(Hash))
-        fail ArgumentError, "The input argument (attributes) must be a hash in `FinaticServer::MtIngestDnsRecord` initialize method"
+        fail ArgumentError, "The input argument (attributes) must be a hash in `FinaticServer::ConnectLinkResponseData` initialize method"
       end
 
       # check to see if the attribute exists and convert string to symbol for hash key
       acceptable_attribute_map = self.class.acceptable_attribute_map
       attributes = attributes.each_with_object({}) { |(k, v), h|
         if (!acceptable_attribute_map.key?(k.to_sym))
-          fail ArgumentError, "`#{k}` is not a valid attribute in `FinaticServer::MtIngestDnsRecord`. Please check the name to make sure it's valid. List of attributes: " + acceptable_attribute_map.keys.inspect
+          fail ArgumentError, "`#{k}` is not a valid attribute in `FinaticServer::ConnectLinkResponseData`. Please check the name to make sure it's valid. List of attributes: " + acceptable_attribute_map.keys.inspect
         end
         h[k.to_sym] = v
       }
 
-      if attributes.key?(:'name')
-        self.name = attributes[:'name']
+      if attributes.key?(:'connect_url')
+        self.connect_url = attributes[:'connect_url']
       else
-        self.name = nil
+        self.connect_url = nil
       end
 
-      if attributes.key?(:'type')
-        self.type = attributes[:'type']
+      if attributes.key?(:'expires_at')
+        self.expires_at = attributes[:'expires_at']
       else
-        self.type = nil
+        self.expires_at = nil
       end
 
-      if attributes.key?(:'value')
-        self.value = attributes[:'value']
+      if attributes.key?(:'session_id')
+        self.session_id = attributes[:'session_id']
       else
-        self.value = nil
+        self.session_id = nil
       end
     end
 
@@ -117,16 +97,16 @@ module FinaticServer
     def list_invalid_properties
       warn '[DEPRECATED] the `list_invalid_properties` method is obsolete'
       invalid_properties = Array.new
-      if @name.nil?
-        invalid_properties.push('invalid value for "name", name cannot be nil.')
+      if @connect_url.nil?
+        invalid_properties.push('invalid value for "connect_url", connect_url cannot be nil.')
       end
 
-      if @type.nil?
-        invalid_properties.push('invalid value for "type", type cannot be nil.')
+      if @expires_at.nil?
+        invalid_properties.push('invalid value for "expires_at", expires_at cannot be nil.')
       end
 
-      if @value.nil?
-        invalid_properties.push('invalid value for "value", value cannot be nil.')
+      if @session_id.nil?
+        invalid_properties.push('invalid value for "session_id", session_id cannot be nil.')
       end
 
       invalid_properties
@@ -136,42 +116,40 @@ module FinaticServer
     # @return true if the model is valid
     def valid?
       warn '[DEPRECATED] the `valid?` method is obsolete'
-      return false if @name.nil?
-      return false if @type.nil?
-      type_validator = EnumAttributeValidator.new('String', ["CNAME", "TXT"])
-      return false unless type_validator.valid?(@type)
-      return false if @value.nil?
+      return false if @connect_url.nil?
+      return false if @expires_at.nil?
+      return false if @session_id.nil?
       true
     end
 
     # Custom attribute writer method with validation
-    # @param [Object] name Value to be assigned
-    def name=(name)
-      if name.nil?
-        fail ArgumentError, 'name cannot be nil'
+    # @param [Object] connect_url Value to be assigned
+    def connect_url=(connect_url)
+      if connect_url.nil?
+        fail ArgumentError, 'connect_url cannot be nil'
       end
 
-      @name = name
-    end
-
-    # Custom attribute writer method checking allowed values (enum).
-    # @param [Object] type Object to be assigned
-    def type=(type)
-      validator = EnumAttributeValidator.new('String', ["CNAME", "TXT"])
-      unless validator.valid?(type)
-        fail ArgumentError, "invalid value for \"type\", must be one of #{validator.allowable_values}."
-      end
-      @type = type
+      @connect_url = connect_url
     end
 
     # Custom attribute writer method with validation
-    # @param [Object] value Value to be assigned
-    def value=(value)
-      if value.nil?
-        fail ArgumentError, 'value cannot be nil'
+    # @param [Object] expires_at Value to be assigned
+    def expires_at=(expires_at)
+      if expires_at.nil?
+        fail ArgumentError, 'expires_at cannot be nil'
       end
 
-      @value = value
+      @expires_at = expires_at
+    end
+
+    # Custom attribute writer method with validation
+    # @param [Object] session_id Value to be assigned
+    def session_id=(session_id)
+      if session_id.nil?
+        fail ArgumentError, 'session_id cannot be nil'
+      end
+
+      @session_id = session_id
     end
 
     # Checks equality by comparing each attribute.
@@ -179,9 +157,9 @@ module FinaticServer
     def ==(o)
       return true if self.equal?(o)
       self.class == o.class &&
-          name == o.name &&
-          type == o.type &&
-          value == o.value
+          connect_url == o.connect_url &&
+          expires_at == o.expires_at &&
+          session_id == o.session_id
     end
 
     # @see the `==` method
@@ -193,7 +171,7 @@ module FinaticServer
     # Calculates hash code according to all attributes.
     # @return [Integer] Hash code
     def hash
-      [name, type, value].hash
+      [connect_url, expires_at, session_id].hash
     end
 
     # Builds the object from hash

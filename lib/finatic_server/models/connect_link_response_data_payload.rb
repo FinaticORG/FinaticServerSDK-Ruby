@@ -14,17 +14,16 @@ require 'date'
 require 'time'
 
 module FinaticServer
-  # Versioned, privacy-safe order completion evidence.
-  class FDXSyncCompletionEvidence < ApiModelBase
-    attr_accessor :history_coverage
+  class ConnectLinkResponseDataPayload < ApiModelBase
+    attr_accessor :data
 
-    attr_accessor :persistence_audit
+    attr_accessor :meta
 
     # Attribute mapping from ruby-style variable name to JSON key.
     def self.attribute_map
       {
-        :'history_coverage' => :'historyCoverage',
-        :'persistence_audit' => :'persistenceAudit'
+        :'data' => :'data',
+        :'meta' => :'meta'
       }
     end
 
@@ -41,14 +40,16 @@ module FinaticServer
     # Attribute type mapping.
     def self.openapi_types
       {
-        :'history_coverage' => :'FDXHistoryCoverageReceipt',
-        :'persistence_audit' => :'FDXPersistenceAuditReceipt'
+        :'data' => :'ConnectLinkResponseData',
+        :'meta' => :'Hash<String, Object>'
       }
     end
 
     # List of attributes with nullable: true
     def self.openapi_nullable
       Set.new([
+        :'data',
+        :'meta'
       ])
     end
 
@@ -56,28 +57,26 @@ module FinaticServer
     # @param [Hash] attributes Model attributes in the form of hash
     def initialize(attributes = {})
       if (!attributes.is_a?(Hash))
-        fail ArgumentError, "The input argument (attributes) must be a hash in `FinaticServer::FDXSyncCompletionEvidence` initialize method"
+        fail ArgumentError, "The input argument (attributes) must be a hash in `FinaticServer::ConnectLinkResponseDataPayload` initialize method"
       end
 
       # check to see if the attribute exists and convert string to symbol for hash key
       acceptable_attribute_map = self.class.acceptable_attribute_map
       attributes = attributes.each_with_object({}) { |(k, v), h|
         if (!acceptable_attribute_map.key?(k.to_sym))
-          fail ArgumentError, "`#{k}` is not a valid attribute in `FinaticServer::FDXSyncCompletionEvidence`. Please check the name to make sure it's valid. List of attributes: " + acceptable_attribute_map.keys.inspect
+          fail ArgumentError, "`#{k}` is not a valid attribute in `FinaticServer::ConnectLinkResponseDataPayload`. Please check the name to make sure it's valid. List of attributes: " + acceptable_attribute_map.keys.inspect
         end
         h[k.to_sym] = v
       }
 
-      if attributes.key?(:'history_coverage')
-        self.history_coverage = attributes[:'history_coverage']
-      else
-        self.history_coverage = nil
+      if attributes.key?(:'data')
+        self.data = attributes[:'data']
       end
 
-      if attributes.key?(:'persistence_audit')
-        self.persistence_audit = attributes[:'persistence_audit']
-      else
-        self.persistence_audit = nil
+      if attributes.key?(:'meta')
+        if (value = attributes[:'meta']).is_a?(Hash)
+          self.meta = value
+        end
       end
     end
 
@@ -86,14 +85,6 @@ module FinaticServer
     def list_invalid_properties
       warn '[DEPRECATED] the `list_invalid_properties` method is obsolete'
       invalid_properties = Array.new
-      if @history_coverage.nil?
-        invalid_properties.push('invalid value for "history_coverage", history_coverage cannot be nil.')
-      end
-
-      if @persistence_audit.nil?
-        invalid_properties.push('invalid value for "persistence_audit", persistence_audit cannot be nil.')
-      end
-
       invalid_properties
     end
 
@@ -101,29 +92,7 @@ module FinaticServer
     # @return true if the model is valid
     def valid?
       warn '[DEPRECATED] the `valid?` method is obsolete'
-      return false if @history_coverage.nil?
-      return false if @persistence_audit.nil?
       true
-    end
-
-    # Custom attribute writer method with validation
-    # @param [Object] history_coverage Value to be assigned
-    def history_coverage=(history_coverage)
-      if history_coverage.nil?
-        fail ArgumentError, 'history_coverage cannot be nil'
-      end
-
-      @history_coverage = history_coverage
-    end
-
-    # Custom attribute writer method with validation
-    # @param [Object] persistence_audit Value to be assigned
-    def persistence_audit=(persistence_audit)
-      if persistence_audit.nil?
-        fail ArgumentError, 'persistence_audit cannot be nil'
-      end
-
-      @persistence_audit = persistence_audit
     end
 
     # Checks equality by comparing each attribute.
@@ -131,8 +100,8 @@ module FinaticServer
     def ==(o)
       return true if self.equal?(o)
       self.class == o.class &&
-          history_coverage == o.history_coverage &&
-          persistence_audit == o.persistence_audit
+          data == o.data &&
+          meta == o.meta
     end
 
     # @see the `==` method
@@ -144,7 +113,7 @@ module FinaticServer
     # Calculates hash code according to all attributes.
     # @return [Integer] Hash code
     def hash
-      [history_coverage, persistence_audit].hash
+      [data, meta].hash
     end
 
     # Builds the object from hash

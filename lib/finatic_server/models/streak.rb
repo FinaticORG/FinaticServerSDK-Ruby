@@ -74,7 +74,7 @@ module FinaticServer
         :'_end' => :'Time',
         :'kind' => :'String',
         :'length' => :'Integer',
-        :'net_pnl' => :'Float',
+        :'net_pnl' => :'String',
         :'start' => :'Time'
       }
     end

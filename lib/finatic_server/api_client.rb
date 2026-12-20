@@ -11,6 +11,7 @@ Generator version: 7.18.0
 =end
 
 require 'date'
+require 'bigdecimal'
 require 'json'
 require 'logger'
 require 'tempfile'
@@ -275,7 +276,7 @@ module FinaticServer
       fail "Content-Type is not supported: #{content_type}" unless json_mime?(content_type)
 
       begin
-        data = JSON.parse("[#{body}]", :symbolize_names => true)[0]
+        data = JSON.parse("[#{body}]", :symbolize_names => true, :decimal_class => BigDecimal)[0]
       rescue JSON::ParserError => e
         if %w(String Date Time).include?(return_type)
           data = body

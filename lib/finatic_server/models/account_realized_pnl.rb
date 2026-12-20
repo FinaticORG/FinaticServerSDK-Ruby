@@ -121,7 +121,7 @@ module FinaticServer
         :'fills_coverage_start' => :'Date',
         :'method' => :'String',
         :'not_computed' => :'Array<NotComputed>',
-        :'realized_pnl' => :'Float',
+        :'realized_pnl' => :'String',
         :'realized_pnl_by_currency' => :'Hash<String, TotalvaluebycurrencyValue>',
         :'reconciled_instruments' => :'Integer',
         :'scope' => :'String',

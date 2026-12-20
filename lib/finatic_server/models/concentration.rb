@@ -55,11 +55,11 @@ module FinaticServer
     # Attribute type mapping.
     def self.openapi_types
       {
-        :'herfindahl' => :'Float',
+        :'herfindahl' => :'String',
         :'largest_position_symbol' => :'String',
-        :'largest_position_weight' => :'Float',
+        :'largest_position_weight' => :'String',
         :'positions' => :'Integer',
-        :'top5_weight' => :'Float',
+        :'top5_weight' => :'String',
         :'unvalued_positions' => :'Integer'
       }
     end

@@ -68,9 +68,9 @@ module FinaticServer
         :'ledger_fees_available' => :'Boolean',
         :'ledger_fees_other_currency' => :'Integer',
         :'ledger_fees_unclassified' => :'Integer',
-        :'per_trade' => :'Float',
-        :'percent_of_gross_pnl' => :'Float',
-        :'total' => :'Float'
+        :'per_trade' => :'String',
+        :'percent_of_gross_pnl' => :'String',
+        :'total' => :'String'
       }
     end
 

@@ -81,7 +81,7 @@ module FinaticServer
         :'memo' => :'String',
         :'posted_date' => :'Time',
         :'status' => :'String',
-        :'transaction_amount' => :'Transactionamount',
+        :'transaction_amount' => :'String',
         :'transaction_date' => :'Time',
         :'transaction_id' => :'String',
         :'transaction_type' => :'String',
@@ -96,6 +96,7 @@ module FinaticServer
         :'description',
         :'memo',
         :'posted_date',
+        :'transaction_amount',
         :'transaction_id',
       ])
     end
@@ -152,8 +153,6 @@ module FinaticServer
 
       if attributes.key?(:'transaction_amount')
         self.transaction_amount = attributes[:'transaction_amount']
-      else
-        self.transaction_amount = nil
       end
 
       if attributes.key?(:'transaction_date')
@@ -196,10 +195,6 @@ module FinaticServer
         invalid_properties.push('invalid value for "status", status cannot be nil.')
       end
 
-      if @transaction_amount.nil?
-        invalid_properties.push('invalid value for "transaction_amount", transaction_amount cannot be nil.')
-      end
-
       if @transaction_date.nil?
         invalid_properties.push('invalid value for "transaction_date", transaction_date cannot be nil.')
       end
@@ -222,7 +217,6 @@ module FinaticServer
       return false if @account_id.nil?
       return false if @id.nil?
       return false if @status.nil?
-      return false if @transaction_amount.nil?
       return false if @transaction_date.nil?
       return false if @transaction_type.nil?
       return false if @unit_code.nil?
@@ -257,16 +251,6 @@ module FinaticServer
       end
 
       @status = status
-    end
-
-    # Custom attribute writer method with validation
-    # @param [Object] transaction_amount Value to be assigned
-    def transaction_amount=(transaction_amount)
-      if transaction_amount.nil?
-        fail ArgumentError, 'transaction_amount cannot be nil'
-      end
-
-      @transaction_amount = transaction_amount
     end
 
     # Custom attribute writer method with validation

@@ -61,12 +61,12 @@ module FinaticServer
       {
         :'accounts_included' => :'Integer',
         :'accounts_missing' => :'Integer',
-        :'min_valued_share' => :'Float',
+        :'min_valued_share' => :'String',
         :'missing_account_ids' => :'Array<String>',
         :'positions_unvalued' => :'Integer',
         :'positions_valued' => :'Integer',
         :'sufficient' => :'Boolean',
-        :'valued_share' => :'Float'
+        :'valued_share' => :'String'
       }
     end
 

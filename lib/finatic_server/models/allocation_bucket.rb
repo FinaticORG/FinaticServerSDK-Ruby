@@ -89,9 +89,9 @@ module FinaticServer
         :'instrument_id' => :'String',
         :'key' => :'String',
         :'positions' => :'Integer',
-        :'value' => :'Float',
+        :'value' => :'String',
         :'value_source' => :'String',
-        :'weight' => :'Float'
+        :'weight' => :'String'
       }
     end
 

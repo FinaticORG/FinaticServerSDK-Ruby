@@ -20,6 +20,5 @@ run lambda { |env|
   next [200, {}, ['duplicate']] unless SEEN.add?(event.event_id)
 
   warn "#{event.event_type} #{event.event_id}"
-  warn "  batch #{event.sync_summary.batch_id} -> #{event.sync_summary.result.resource_url}" if event.sync_summary
   [200, {}, ['ok']]
 }

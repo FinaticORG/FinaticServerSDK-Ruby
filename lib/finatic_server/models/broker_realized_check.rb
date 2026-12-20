@@ -90,9 +90,9 @@ module FinaticServer
       {
         :'account_id' => :'String',
         :'as_of' => :'Time',
-        :'broker_realized_pnl' => :'Float',
-        :'computed_realized_pnl' => :'Float',
-        :'difference' => :'Float',
+        :'broker_realized_pnl' => :'String',
+        :'computed_realized_pnl' => :'String',
+        :'difference' => :'String',
         :'fills_without_fee' => :'Integer',
         :'status' => :'String',
         :'window' => :'String'

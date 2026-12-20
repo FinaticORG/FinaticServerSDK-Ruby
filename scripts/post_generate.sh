@@ -21,3 +21,23 @@ for path in pathlib.Path("lib/finatic_server/models").glob("*.rb"):
     if changed:
         path.write_text("\n".join(out))
 PY
+# Money is never a binary float (COV15-04): parse response JSON numbers as BigDecimal, and read a number in a
+# String field (quantity, price, commission...) as its plain decimal text ("187.25", not "0.18725e3").
+python3 - <<'PY'
+import pathlib
+def patch(path, old, new):
+    p = pathlib.Path(path)
+    text = p.read_text()
+    if new in text:
+        return
+    if text.count(old) != 1:
+        raise SystemExit(f"post_generate: pattern not found in {path}: {old!r}")
+    p.write_text(text.replace(old, new))
+patch("lib/finatic_server/api_client.rb",
+      "data = JSON.parse(\"[#{body}]\", :symbolize_names => true)[0]",
+      "data = JSON.parse(\"[#{body}]\", :symbolize_names => true, :decimal_class => BigDecimal)[0]")
+patch("lib/finatic_server/api_client.rb", "require 'json'\n", "require 'bigdecimal'\nrequire 'json'\n")
+patch("lib/finatic_server/api_model_base.rb",
+      "      when :String\n        value.to_s\n",
+      "      when :String\n        value.is_a?(BigDecimal) ? value.to_s('F') : value.to_s\n")
+PY

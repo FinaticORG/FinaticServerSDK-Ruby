@@ -64,7 +64,7 @@ module FinaticServer
     # Attribute type mapping.
     def self.openapi_types
       {
-        :'annual' => :'Float',
+        :'annual' => :'String',
         :'source' => :'String'
       }
     end

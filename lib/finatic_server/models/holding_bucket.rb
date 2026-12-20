@@ -54,8 +54,8 @@ module FinaticServer
       {
         :'key' => :'String',
         :'label' => :'String',
-        :'net_pnl' => :'Float',
-        :'share' => :'Float',
+        :'net_pnl' => :'String',
+        :'share' => :'String',
         :'trades' => :'Integer',
         :'wins' => :'Integer'
       }

@@ -64,7 +64,7 @@ module FinaticServer
       @api_client.default_headers['X-Finatic-Environment'] = @environment
     end
 
-    %w[AccountGrantsApi AccountsApi CompanyApi IntegrationsApi RealtimeApi SessionApi SessionsApi UserLifecycleApi WebhooksApi].each do |name|
+    %w[AccountGrantsApi AccountsApi IntegrationsApi RealtimeApi SessionApi SessionsApi UserLifecycleApi WebhooksApi].each do |name|
       reader = name.sub(/Api\z/, '').gsub(/([a-z])([A-Z])/, '\1_\2').downcase + '_api'
       define_method(reader) do
         @apis ||= {}
@@ -178,11 +178,6 @@ module FinaticServer
 
     def each_transaction(account_id, limit: nil, &block)
       token_pages(limit, block) { |opts| accounts_api.list_transactions(account_id, opts) }
-    end
-
-    # Every row of GET /api/v1/accounts/{account_id}/{resource}.
-    def each_account_resource(account_id, resource, limit: nil, &block)
-      token_pages(limit, block) { |opts| accounts_api.get_account_resource(account_id, resource, opts) }
     end
 
     # Every fill of an order (offset pagination, limit <= 1000).

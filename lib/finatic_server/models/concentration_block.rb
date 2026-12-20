@@ -80,18 +80,18 @@ module FinaticServer
     def self.openapi_types
       {
         :'account_id' => :'String',
-        :'account_value' => :'Float',
+        :'account_value' => :'String',
         :'broker' => :'String',
-        :'effective_number_of_positions' => :'Float',
-        :'gross_position_value' => :'Float',
-        :'herfindahl' => :'Float',
-        :'herfindahl_normalized' => :'Float',
-        :'largest_position_share' => :'Float',
+        :'effective_number_of_positions' => :'String',
+        :'gross_position_value' => :'String',
+        :'herfindahl' => :'String',
+        :'herfindahl_normalized' => :'String',
+        :'largest_position_share' => :'String',
         :'notional_positions_excluded' => :'Integer',
         :'positions_unvalued' => :'Integer',
         :'positions_valued' => :'Integer',
         :'top_n' => :'Integer',
-        :'top_n_share' => :'Float',
+        :'top_n_share' => :'String',
         :'top_positions' => :'Array<ConcentrationPosition>'
       }
     end

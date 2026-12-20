@@ -94,24 +94,24 @@ module FinaticServer
     def self.openapi_types
       {
         :'account_id' => :'String',
-        :'available_balance' => :'Availablebalance',
-        :'available_to_withdraw' => :'Availabletowithdraw',
+        :'available_balance' => :'String',
+        :'available_to_withdraw' => :'String',
         :'balance_date' => :'Time',
         :'balance_id' => :'String',
         :'balance_name' => :'String',
         :'balance_type' => :'String',
-        :'buying_power' => :'Buyingpower',
-        :'cash_balance' => :'Cashbalance',
+        :'buying_power' => :'String',
+        :'cash_balance' => :'String',
         :'currency_code' => :'String',
-        :'current_balance' => :'Currentbalance',
-        :'initial_margin' => :'Initialmargin',
+        :'current_balance' => :'String',
+        :'initial_margin' => :'String',
         :'last_updated' => :'Time',
-        :'maintenance_margin' => :'Maintenancemargin',
-        :'net_liquidation_value' => :'Netliquidationvalue',
-        :'pending_balance' => :'Pendingbalance',
-        :'total_cash_value' => :'Totalcashvalue',
-        :'total_realized_pnl' => :'Totalrealizedpnl',
-        :'unrealized_profit_loss' => :'Unrealizedprofitloss1'
+        :'maintenance_margin' => :'String',
+        :'net_liquidation_value' => :'String',
+        :'pending_balance' => :'String',
+        :'total_cash_value' => :'String',
+        :'total_realized_pnl' => :'String',
+        :'unrealized_profit_loss' => :'String'
       }
     end
 

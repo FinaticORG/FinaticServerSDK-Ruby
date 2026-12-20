@@ -137,10 +137,8 @@ puts event.event_type, event.event_id
   `signature_mismatch`, `invalid_payload`, `missing_timestamp`,
   `timestamp_outside_tolerance`.
 - An `eventType` newer than this SDK is accepted (`event.known_event_type?`
-  is then false); unknown fields stay in `event.to_h`. Grouped-sync events
-  (`account.orders.updated`, `account.transactions.updated`) carry the decoded
-  `FinaticServer::FDXSyncSummaryData` in `event.sync_summary`;
-  `Webhooks.decode_grouped_sync` decodes an already-parsed payload.
+  is then false); unknown fields stay in `event.to_h`, and `event.data` is the
+  body data whatever its shape.
 
 The tests verify deliveries signed by the Finatic webhook sender
 (`tests/fixtures/webhook-signature-fixtures.json`, shared with the Python and
@@ -182,8 +180,8 @@ client.paginate(limit: 100) { |opts| client.accounts_api.list_orders('acct_123',
 its envelope. Token mode follows `meta.next_page_token`, offset mode follows
 `meta.next_offset`; iteration stops when `has_more` is false, on a repeated
 token or a non-advancing offset, and an error page raises `FinaticAPIError`.
-`each_order`, `each_position`, `each_balance`, `each_transaction`,
-`each_account_resource` and `each_order_fill` are built on it.
+`each_order`, `each_position`, `each_balance`, `each_transaction` and
+`each_order_fill` are built on it.
 
 ## Realtime (beta)
 

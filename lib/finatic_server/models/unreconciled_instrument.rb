@@ -100,15 +100,15 @@ module FinaticServer
       {
         :'account_id' => :'String',
         :'asset_class' => :'String',
-        :'broker_cost_basis' => :'Float',
+        :'broker_cost_basis' => :'String',
         :'currency' => :'String',
         :'fills' => :'Integer',
-        :'fills_cost_basis' => :'Float',
-        :'fills_quantity' => :'Float',
+        :'fills_cost_basis' => :'String',
+        :'fills_quantity' => :'String',
         :'first_fill_date' => :'Date',
-        :'held_quantity' => :'Float',
+        :'held_quantity' => :'String',
         :'last_fill_date' => :'Date',
-        :'partial_realized_pnl' => :'Float',
+        :'partial_realized_pnl' => :'String',
         :'reason' => :'String',
         :'symbol' => :'String'
       }

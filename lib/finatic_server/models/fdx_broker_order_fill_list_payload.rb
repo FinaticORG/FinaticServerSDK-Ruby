@@ -41,7 +41,7 @@ module FinaticServer
     def self.openapi_types
       {
         :'data' => :'Array<FDXBrokerOrderFill>',
-        :'meta' => :'Hash<String, Object>'
+        :'meta' => :'PageMeta'
       }
     end
 
@@ -76,9 +76,7 @@ module FinaticServer
       end
 
       if attributes.key?(:'meta')
-        if (value = attributes[:'meta']).is_a?(Hash)
-          self.meta = value
-        end
+        self.meta = attributes[:'meta']
       end
     end
 
