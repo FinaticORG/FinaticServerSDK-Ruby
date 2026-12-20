@@ -246,11 +246,12 @@ RSpec.describe FinaticServer::Realtime::Client do
     expect(sockets.last.auth.first['ticket']).to eq('tk')
   end
 
-  it 'percent-encodes everything outside the unreserved set in the ticket' do
+  it 'sends the ticket verbatim in the first auth message and never in the URL' do
     raw = { ticket: "a b+c&d#e?f=g*h/i~j-k_l.m\u00e9", url: 'wss://rt.test/ws?x=1' }
     custom = described_class.new(ticket_provider: -> { raw }, socket_factory: factory, scheduler: scheduler)
     custom.subscribe { |_| }
-    expect(sockets.last.url).to eq('wss://rt.test/ws?x=1&ticket=a%20b%2Bc%26d%23e%3Ff%3Dg%2Ah%2Fi~j-k_l.m%C3%A9')
+    expect(sockets.last.url).to eq('wss://rt.test/ws?x=1')
+    expect(sockets.last.auth.first['ticket']).to eq(raw[:ticket])
   end
 
   it 'ignores malformed event and resume_gap frames whole' do
