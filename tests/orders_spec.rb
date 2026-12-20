@@ -18,8 +18,9 @@ RSpec.describe 'FinaticServer::Client orders' do
     body = JSON.parse(sent.request_body)
     expect(body['broker']).to eq('tastytrade')
     expect(body['order']).to include('symbol' => 'AAPL', 'assetType' => 'equity', 'orderType' => 'limit',
-                                     'orderQty' => '1.5', 'action' => 'buy', 'price' => '190.10',
-                                     'stopPrice' => '189.00', 'tastyPriceEffect' => 'Debit', 'ibkrOutsideRth' => true)
+                                     'orderQty' => 1.5, 'action' => 'buy', 'price' => 190.1,
+                                     'stopPrice' => 189, 'tastyPriceEffect' => 'Debit', 'ibkrOutsideRth' => true)
+    expect(sent.request_body).to include('"orderQty":1.5,') # an exact number literal, not quoted text
     expect(body['order']['legs']).to eq([{ 'symbol' => 'AAPL', 'ratio' => 1, 'venueCode' => 'X' }])
     expect(sent.request_headers['Idempotency-Key']).to eq('partner-order-123')
   end
@@ -31,7 +32,7 @@ RSpec.describe 'FinaticServer::Client orders' do
       json_response(200, result)
     end
     client.modify_order('acct_1', 'ord_1', { price: '10.50', orderQty: '2', assetType: 'option' }, idempotency_key: 'm1')
-    expect(JSON.parse(sent.request_body)['order']).to eq('price' => '10.50', 'orderQty' => '2', 'assetType' => 'equity_option')
+    expect(JSON.parse(sent.request_body)['order']).to eq('price' => 10.5, 'orderQty' => 2, 'assetType' => 'equity_option')
   end
 
   it 'passes provider fields through the generated call too' do
