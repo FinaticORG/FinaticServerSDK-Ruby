@@ -30,6 +30,7 @@ module FinaticServer
     # Broker-reported event time
     attr_accessor :event_time
 
+    # Event type Known values: CREATED, SUBMITTED, RECEIVED, LIVE, PARTIAL_FILL, FILLED, CANCEL_REQUESTED, CANCELLED, REJECTED, EXPIRED, REPLACE_REQUESTED, REPLACED_BY, OCO_LINK, OTO_CHILD_CREATED, TRIGGER_FIRED, TRAILING_ADJUST, CONDITION_TRIGGERED, STRATEGY_COMPLETED.
     attr_accessor :event_type
 
     attr_accessor :inferred
@@ -91,17 +92,17 @@ module FinaticServer
       {
         :'affected_instruments' => :'Array<FDXInstrumentDescriptor>',
         :'affected_legs' => :'Array<Integer>',
-        :'confidence' => :'Float',
+        :'confidence' => :'String',
         :'event_category' => :'String',
         :'event_id' => :'String',
         :'event_time' => :'Time',
-        :'event_type' => :'Eventtype',
+        :'event_type' => :'String',
         :'inferred' => :'Boolean',
         :'metadata' => :'Hash<String, Object>',
         :'order_group_id' => :'String',
         :'order_id' => :'String',
-        :'order_status' => :'Orderstatus',
-        :'previous_status' => :'Previousstatus',
+        :'order_status' => :'String',
+        :'previous_status' => :'String',
         :'reason_code' => :'String',
         :'recorded_at' => :'Time',
         :'related_event_id' => :'String',

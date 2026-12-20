@@ -95,7 +95,7 @@ module FinaticServer
         :'currencies' => :'Array<CurrencyValueHistory>',
         :'end_date' => :'Date',
         :'group_by' => :'String',
-        :'latest_value' => :'Float',
+        :'latest_value' => :'String',
         :'latest_value_by_currency' => :'Hash<String, TotalvaluebycurrencyValue>',
         :'scope' => :'String',
         :'start_date' => :'Date',

@@ -87,7 +87,7 @@ module FinaticServer
     def self.openapi_types
       {
         :'broker_checks' => :'Array<BrokerRealizedCheck>',
-        :'coverage_ratio' => :'Float',
+        :'coverage_ratio' => :'String',
         :'date_range' => :'CoverageDateRange',
         :'exclusions' => :'Array<CoverageExclusion>',
         :'fills_excluded' => :'Integer',
@@ -97,7 +97,7 @@ module FinaticServer
         :'fills_without_fee' => :'Integer',
         :'instruments_excluded' => :'Integer',
         :'instruments_included' => :'Integer',
-        :'min_coverage_ratio' => :'Float',
+        :'min_coverage_ratio' => :'String',
         :'sufficient' => :'Boolean',
         :'unreconciled_instruments' => :'Array<UnreconciledInstrument>'
       }

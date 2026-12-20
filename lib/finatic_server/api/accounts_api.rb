@@ -462,113 +462,12 @@ module FinaticServer
       return data, status_code, headers
     end
 
-    # List Account Resource
-    # List account-scoped balances, positions, transactions, or orders.
-    # @param account_id [String] Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
-    # @param resource [String] 
-    # @param [Hash] opts the optional parameters
-    # @option opts [Integer] :limit  (default to 100)
-    # @option opts [Integer] :offset  (default to 0)
-    # @option opts [String] :page_token Opaque keyset pagination token: pass the previous response&#39;s meta.next_page_token. Recommended over offset. Cannot be combined with a non-zero offset or with syncBatchId/cursor.
-    # @option opts [String] :x_finatic_environment 
-    # @return [ObjectListEnvelope]
-    def get_account_resource(account_id, resource, opts = {})
-      data, _status_code, _headers = get_account_resource_with_http_info(account_id, resource, opts)
-      data
-    end
-
-    # List Account Resource
-    # List account-scoped balances, positions, transactions, or orders.
-    # @param account_id [String] Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
-    # @param resource [String] 
-    # @param [Hash] opts the optional parameters
-    # @option opts [Integer] :limit  (default to 100)
-    # @option opts [Integer] :offset  (default to 0)
-    # @option opts [String] :page_token Opaque keyset pagination token: pass the previous response&#39;s meta.next_page_token. Recommended over offset. Cannot be combined with a non-zero offset or with syncBatchId/cursor.
-    # @option opts [String] :x_finatic_environment 
-    # @return [Array<(ObjectListEnvelope, Integer, Hash)>] ObjectListEnvelope data, response status code and response headers
-    def get_account_resource_with_http_info(account_id, resource, opts = {})
-      if @api_client.config.debugging
-        @api_client.config.logger.debug 'Calling API: AccountsApi.get_account_resource ...'
-      end
-      # verify the required parameter 'account_id' is set
-      if @api_client.config.client_side_validation && account_id.nil?
-        fail ArgumentError, "Missing the required parameter 'account_id' when calling AccountsApi.get_account_resource"
-      end
-      # verify the required parameter 'resource' is set
-      if @api_client.config.client_side_validation && resource.nil?
-        fail ArgumentError, "Missing the required parameter 'resource' when calling AccountsApi.get_account_resource"
-      end
-      if @api_client.config.client_side_validation && !opts[:'limit'].nil? && opts[:'limit'] > 1000
-        fail ArgumentError, 'invalid value for "opts[:"limit"]" when calling AccountsApi.get_account_resource, must be smaller than or equal to 1000.'
-      end
-
-      if @api_client.config.client_side_validation && !opts[:'limit'].nil? && opts[:'limit'] < 1
-        fail ArgumentError, 'invalid value for "opts[:"limit"]" when calling AccountsApi.get_account_resource, must be greater than or equal to 1.'
-      end
-
-      if @api_client.config.client_side_validation && !opts[:'offset'].nil? && opts[:'offset'] < 0
-        fail ArgumentError, 'invalid value for "opts[:"offset"]" when calling AccountsApi.get_account_resource, must be greater than or equal to 0.'
-      end
-
-      if @api_client.config.client_side_validation && !opts[:'page_token'].nil? && opts[:'page_token'].to_s.length > 1024
-        fail ArgumentError, 'invalid value for "opts[:"page_token"]" when calling AccountsApi.get_account_resource, the character length must be smaller than or equal to 1024.'
-      end
-
-      if @api_client.config.client_side_validation && !opts[:'page_token'].nil? && opts[:'page_token'].to_s.length < 1
-        fail ArgumentError, 'invalid value for "opts[:"page_token"]" when calling AccountsApi.get_account_resource, the character length must be greater than or equal to 1.'
-      end
-
-      # resource path
-      local_var_path = '/api/v1/accounts/{accountId}/{resource}'.sub('{' + 'accountId' + '}', CGI.escape(account_id.to_s)).sub('{' + 'resource' + '}', CGI.escape(resource.to_s))
-
-      # query parameters
-      query_params = opts[:query_params] || {}
-      query_params[:'limit'] = opts[:'limit'] if !opts[:'limit'].nil?
-      query_params[:'offset'] = opts[:'offset'] if !opts[:'offset'].nil?
-      query_params[:'pageToken'] = opts[:'page_token'] if !opts[:'page_token'].nil?
-
-      # header parameters
-      header_params = opts[:header_params] || {}
-      # HTTP header 'Accept' (if needed)
-      header_params['Accept'] = @api_client.select_header_accept(['application/json']) unless header_params['Accept']
-      header_params[:'X-Finatic-Environment'] = opts[:'x_finatic_environment'] if !opts[:'x_finatic_environment'].nil?
-
-      # form parameters
-      form_params = opts[:form_params] || {}
-
-      # http body (model)
-      post_body = opts[:debug_body]
-
-      # return_type
-      return_type = opts[:debug_return_type] || 'ObjectListEnvelope'
-
-      # auth_names
-      auth_names = opts[:debug_auth_names] || ['FinaticSession', 'FinaticSessionBearer']
-
-      new_options = opts.merge(
-        :operation => :"AccountsApi.get_account_resource",
-        :header_params => header_params,
-        :query_params => query_params,
-        :form_params => form_params,
-        :body => post_body,
-        :auth_names => auth_names,
-        :return_type => return_type
-      )
-
-      data, status_code, headers = @api_client.call_api(:GET, local_var_path, new_options)
-      if @api_client.config.debugging
-        @api_client.config.logger.debug "API called: AccountsApi#get_account_resource\nData: #{data.inspect}\nStatus code: #{status_code}\nHeaders: #{headers}"
-      end
-      return data, status_code, headers
-    end
-
     # Get Account Risk Adjusted Returns
     # @param account_id [String] Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
     # @param [Hash] opts the optional parameters
     # @option opts [Date] :start_date First day of the series (YYYY-MM-DD, America/New_York), inclusive. Defaults to the first snapshot. Returns always use all stored history.
     # @option opts [Date] :end_date Last day of the series (YYYY-MM-DD, America/New_York), inclusive. Defaults to the latest snapshot.
-    # @option opts [Float] :risk_free_rate Annual risk-free rate as a fraction (0.04 &#x3D; 4%) for Sharpe and Sortino. Defaults to the platform&#39;s configured constant (see riskFreeRate.source in the response).
+    # @option opts [String] :risk_free_rate Annual risk-free rate as a fraction (0.04 &#x3D; 4%) for Sharpe and Sortino. Defaults to the platform&#39;s configured constant (see riskFreeRate.source in the response).
     # @option opts [String] :x_finatic_environment 
     # @return [RiskAdjustedReturnsEnvelope]
     def get_account_risk_adjusted_analytics(account_id, opts = {})
@@ -581,7 +480,7 @@ module FinaticServer
     # @param [Hash] opts the optional parameters
     # @option opts [Date] :start_date First day of the series (YYYY-MM-DD, America/New_York), inclusive. Defaults to the first snapshot. Returns always use all stored history.
     # @option opts [Date] :end_date Last day of the series (YYYY-MM-DD, America/New_York), inclusive. Defaults to the latest snapshot.
-    # @option opts [Float] :risk_free_rate Annual risk-free rate as a fraction (0.04 &#x3D; 4%) for Sharpe and Sortino. Defaults to the platform&#39;s configured constant (see riskFreeRate.source in the response).
+    # @option opts [String] :risk_free_rate Annual risk-free rate as a fraction (0.04 &#x3D; 4%) for Sharpe and Sortino. Defaults to the platform&#39;s configured constant (see riskFreeRate.source in the response).
     # @option opts [String] :x_finatic_environment 
     # @return [Array<(RiskAdjustedReturnsEnvelope, Integer, Hash)>] RiskAdjustedReturnsEnvelope data, response status code and response headers
     def get_account_risk_adjusted_analytics_with_http_info(account_id, opts = {})
@@ -1170,7 +1069,7 @@ module FinaticServer
     # @param [Hash] opts the optional parameters
     # @option opts [Date] :start_date First day of the series (YYYY-MM-DD, America/New_York), inclusive. Defaults to the first snapshot. Returns always use all stored history.
     # @option opts [Date] :end_date Last day of the series (YYYY-MM-DD, America/New_York), inclusive. Defaults to the latest snapshot.
-    # @option opts [Float] :risk_free_rate Annual risk-free rate as a fraction (0.04 &#x3D; 4%) for Sharpe and Sortino. Defaults to the platform&#39;s configured constant (see riskFreeRate.source in the response).
+    # @option opts [String] :risk_free_rate Annual risk-free rate as a fraction (0.04 &#x3D; 4%) for Sharpe and Sortino. Defaults to the platform&#39;s configured constant (see riskFreeRate.source in the response).
     # @option opts [String] :account_mode Only live or only paper (demo, practice, simulated) accounts. Live and paper money are never added together; omit to keep the unfiltered behaviour. An account whose broker did not report a mode counts as live.
     # @option opts [String] :x_finatic_environment 
     # @return [RiskAdjustedReturnsEnvelope]
@@ -1183,7 +1082,7 @@ module FinaticServer
     # @param [Hash] opts the optional parameters
     # @option opts [Date] :start_date First day of the series (YYYY-MM-DD, America/New_York), inclusive. Defaults to the first snapshot. Returns always use all stored history.
     # @option opts [Date] :end_date Last day of the series (YYYY-MM-DD, America/New_York), inclusive. Defaults to the latest snapshot.
-    # @option opts [Float] :risk_free_rate Annual risk-free rate as a fraction (0.04 &#x3D; 4%) for Sharpe and Sortino. Defaults to the platform&#39;s configured constant (see riskFreeRate.source in the response).
+    # @option opts [String] :risk_free_rate Annual risk-free rate as a fraction (0.04 &#x3D; 4%) for Sharpe and Sortino. Defaults to the platform&#39;s configured constant (see riskFreeRate.source in the response).
     # @option opts [String] :account_mode Only live or only paper (demo, practice, simulated) accounts. Live and paper money are never added together; omit to keep the unfiltered behaviour. An account whose broker did not report a mode counts as live.
     # @option opts [String] :x_finatic_environment 
     # @return [Array<(RiskAdjustedReturnsEnvelope, Integer, Hash)>] RiskAdjustedReturnsEnvelope data, response status code and response headers
@@ -1607,7 +1506,7 @@ module FinaticServer
     # @param account_id [String] Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
     # @param [Hash] opts the optional parameters
     # @option opts [Integer] :limit  (default to 100)
-    # @option opts [Integer] :offset  (default to 0)
+    # @option opts [Integer] :offset Deprecated: use pageToken (meta.next_page_token). Still accepted. (default to 0)
     # @option opts [String] :page_token Opaque keyset pagination token: pass the previous response&#39;s meta.next_page_token. Recommended over offset. Cannot be combined with a non-zero offset or with syncBatchId/cursor.
     # @option opts [String] :x_finatic_environment 
     # @return [FDXV1BalanceListEnvelope]
@@ -1621,7 +1520,7 @@ module FinaticServer
     # @param account_id [String] Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
     # @param [Hash] opts the optional parameters
     # @option opts [Integer] :limit  (default to 100)
-    # @option opts [Integer] :offset  (default to 0)
+    # @option opts [Integer] :offset Deprecated: use pageToken (meta.next_page_token). Still accepted. (default to 0)
     # @option opts [String] :page_token Opaque keyset pagination token: pass the previous response&#39;s meta.next_page_token. Recommended over offset. Cannot be combined with a non-zero offset or with syncBatchId/cursor.
     # @option opts [String] :x_finatic_environment 
     # @return [Array<(FDXV1BalanceListEnvelope, Integer, Hash)>] FDXV1BalanceListEnvelope data, response status code and response headers
@@ -1869,7 +1768,7 @@ module FinaticServer
     # @param order_id [String] 
     # @param [Hash] opts the optional parameters
     # @option opts [Integer] :limit  (default to 100)
-    # @option opts [Integer] :offset  (default to 0)
+    # @option opts [Integer] :offset Deprecated: use pageToken (meta.next_page_token). Still accepted. (default to 0)
     # @option opts [String] :x_finatic_environment 
     # @return [FDXBrokerOrderFillListEnvelope]
     def list_order_fills(account_id, order_id, opts = {})
@@ -1883,7 +1782,7 @@ module FinaticServer
     # @param order_id [String] 
     # @param [Hash] opts the optional parameters
     # @option opts [Integer] :limit  (default to 100)
-    # @option opts [Integer] :offset  (default to 0)
+    # @option opts [Integer] :offset Deprecated: use pageToken (meta.next_page_token). Still accepted. (default to 0)
     # @option opts [String] :x_finatic_environment 
     # @return [Array<(FDXBrokerOrderFillListEnvelope, Integer, Hash)>] FDXBrokerOrderFillListEnvelope data, response status code and response headers
     def list_order_fills_with_http_info(account_id, order_id, opts = {})
@@ -1958,9 +1857,9 @@ module FinaticServer
     # @param account_id [String] Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
     # @param [Hash] opts the optional parameters
     # @option opts [Integer] :limit  (default to 100)
-    # @option opts [Integer] :offset  (default to 0)
+    # @option opts [Integer] :offset Deprecated: use pageToken (meta.next_page_token). Still accepted. (default to 0)
     # @option opts [String] :sync_batch_id 
-    # @option opts [String] :cursor 
+    # @option opts [String] :cursor Deprecated sync-batch cursor, used with syncBatchId. Prefer pageToken.
     # @option opts [String] :page_token Opaque keyset pagination token: pass the previous response&#39;s meta.next_page_token. Recommended over offset. Cannot be combined with a non-zero offset or with syncBatchId/cursor.
     # @option opts [String] :client_order_id Return only orders with this client order id (the Idempotency-Key of the placing request). Use it to find out what happened after an ORDER_EXECUTION_INDETERMINATE answer. Searches the account&#39;s most recent orders; cannot be combined with paging or sync-batch parameters.
     # @option opts [String] :x_finatic_environment 
@@ -1975,9 +1874,9 @@ module FinaticServer
     # @param account_id [String] Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
     # @param [Hash] opts the optional parameters
     # @option opts [Integer] :limit  (default to 100)
-    # @option opts [Integer] :offset  (default to 0)
+    # @option opts [Integer] :offset Deprecated: use pageToken (meta.next_page_token). Still accepted. (default to 0)
     # @option opts [String] :sync_batch_id 
-    # @option opts [String] :cursor 
+    # @option opts [String] :cursor Deprecated sync-batch cursor, used with syncBatchId. Prefer pageToken.
     # @option opts [String] :page_token Opaque keyset pagination token: pass the previous response&#39;s meta.next_page_token. Recommended over offset. Cannot be combined with a non-zero offset or with syncBatchId/cursor.
     # @option opts [String] :client_order_id Return only orders with this client order id (the Idempotency-Key of the placing request). Use it to find out what happened after an ORDER_EXECUTION_INDETERMINATE answer. Searches the account&#39;s most recent orders; cannot be combined with paging or sync-batch parameters.
     # @option opts [String] :x_finatic_environment 
@@ -2074,7 +1973,7 @@ module FinaticServer
     # @param account_id [String] Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
     # @param [Hash] opts the optional parameters
     # @option opts [Integer] :limit  (default to 100)
-    # @option opts [Integer] :offset  (default to 0)
+    # @option opts [Integer] :offset Deprecated: use pageToken (meta.next_page_token). Still accepted. (default to 0)
     # @option opts [String] :page_token Opaque keyset pagination token: pass the previous response&#39;s meta.next_page_token. Recommended over offset. Cannot be combined with a non-zero offset or with syncBatchId/cursor.
     # @option opts [String] :x_finatic_environment 
     # @return [FDXBrokerPositionListEnvelope]
@@ -2088,7 +1987,7 @@ module FinaticServer
     # @param account_id [String] Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
     # @param [Hash] opts the optional parameters
     # @option opts [Integer] :limit  (default to 100)
-    # @option opts [Integer] :offset  (default to 0)
+    # @option opts [Integer] :offset Deprecated: use pageToken (meta.next_page_token). Still accepted. (default to 0)
     # @option opts [String] :page_token Opaque keyset pagination token: pass the previous response&#39;s meta.next_page_token. Recommended over offset. Cannot be combined with a non-zero offset or with syncBatchId/cursor.
     # @option opts [String] :x_finatic_environment 
     # @return [Array<(FDXBrokerPositionListEnvelope, Integer, Hash)>] FDXBrokerPositionListEnvelope data, response status code and response headers
@@ -2169,9 +2068,9 @@ module FinaticServer
     # @param account_id [String] Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
     # @param [Hash] opts the optional parameters
     # @option opts [Integer] :limit  (default to 100)
-    # @option opts [Integer] :offset  (default to 0)
+    # @option opts [Integer] :offset Deprecated: use pageToken (meta.next_page_token). Still accepted. (default to 0)
     # @option opts [String] :sync_batch_id 
-    # @option opts [String] :cursor 
+    # @option opts [String] :cursor Deprecated sync-batch cursor, used with syncBatchId. Prefer pageToken.
     # @option opts [String] :page_token Opaque keyset pagination token: pass the previous response&#39;s meta.next_page_token. Recommended over offset. Cannot be combined with a non-zero offset or with syncBatchId/cursor.
     # @option opts [String] :x_finatic_environment 
     # @return [FDXV1TransactionListEnvelope]
@@ -2185,9 +2084,9 @@ module FinaticServer
     # @param account_id [String] Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
     # @param [Hash] opts the optional parameters
     # @option opts [Integer] :limit  (default to 100)
-    # @option opts [Integer] :offset  (default to 0)
+    # @option opts [Integer] :offset Deprecated: use pageToken (meta.next_page_token). Still accepted. (default to 0)
     # @option opts [String] :sync_batch_id 
-    # @option opts [String] :cursor 
+    # @option opts [String] :cursor Deprecated sync-batch cursor, used with syncBatchId. Prefer pageToken.
     # @option opts [String] :page_token Opaque keyset pagination token: pass the previous response&#39;s meta.next_page_token. Recommended over offset. Cannot be combined with a non-zero offset or with syncBatchId/cursor.
     # @option opts [String] :x_finatic_environment 
     # @return [Array<(FDXV1TransactionListEnvelope, Integer, Hash)>] FDXV1TransactionListEnvelope data, response status code and response headers

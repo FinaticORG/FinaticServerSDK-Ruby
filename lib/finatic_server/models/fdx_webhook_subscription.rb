@@ -26,6 +26,14 @@ module FinaticServer
 
     attr_accessor :id
 
+    attr_accessor :paused_at
+
+    attr_accessor :paused_reason
+
+    attr_accessor :secret
+
+    attr_accessor :secret_rotated_at
+
     attr_accessor :status
 
     attr_accessor :updated_at
@@ -62,6 +70,10 @@ module FinaticServer
         :'environment' => :'environment',
         :'event_types' => :'eventTypes',
         :'id' => :'id',
+        :'paused_at' => :'pausedAt',
+        :'paused_reason' => :'pausedReason',
+        :'secret' => :'secret',
+        :'secret_rotated_at' => :'secretRotatedAt',
         :'status' => :'status',
         :'updated_at' => :'updatedAt',
         :'url' => :'url'
@@ -86,6 +98,10 @@ module FinaticServer
         :'environment' => :'String',
         :'event_types' => :'Array<String>',
         :'id' => :'String',
+        :'paused_at' => :'Time',
+        :'paused_reason' => :'String',
+        :'secret' => :'String',
+        :'secret_rotated_at' => :'Time',
         :'status' => :'String',
         :'updated_at' => :'Time',
         :'url' => :'String'
@@ -97,6 +113,10 @@ module FinaticServer
       Set.new([
         :'created_at',
         :'description',
+        :'paused_at',
+        :'paused_reason',
+        :'secret',
+        :'secret_rotated_at',
         :'updated_at',
       ])
     end
@@ -141,6 +161,22 @@ module FinaticServer
         self.id = attributes[:'id']
       else
         self.id = nil
+      end
+
+      if attributes.key?(:'paused_at')
+        self.paused_at = attributes[:'paused_at']
+      end
+
+      if attributes.key?(:'paused_reason')
+        self.paused_reason = attributes[:'paused_reason']
+      end
+
+      if attributes.key?(:'secret')
+        self.secret = attributes[:'secret']
+      end
+
+      if attributes.key?(:'secret_rotated_at')
+        self.secret_rotated_at = attributes[:'secret_rotated_at']
       end
 
       if attributes.key?(:'status')
@@ -239,6 +275,10 @@ module FinaticServer
           environment == o.environment &&
           event_types == o.event_types &&
           id == o.id &&
+          paused_at == o.paused_at &&
+          paused_reason == o.paused_reason &&
+          secret == o.secret &&
+          secret_rotated_at == o.secret_rotated_at &&
           status == o.status &&
           updated_at == o.updated_at &&
           url == o.url
@@ -253,7 +293,7 @@ module FinaticServer
     # Calculates hash code according to all attributes.
     # @return [Integer] Hash code
     def hash
-      [created_at, description, environment, event_types, id, status, updated_at, url].hash
+      [created_at, description, environment, event_types, id, paused_at, paused_reason, secret, secret_rotated_at, status, updated_at, url].hash
     end
 
     # Builds the object from hash

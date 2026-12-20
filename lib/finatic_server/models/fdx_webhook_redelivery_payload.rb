@@ -14,14 +14,16 @@ require 'date'
 require 'time'
 
 module FinaticServer
-  # Only a hostname may be supplied; activation is worker-owned.
-  class MtIngestHostWrite < ApiModelBase
-    attr_accessor :hostname
+  class FDXWebhookRedeliveryPayload < ApiModelBase
+    attr_accessor :data
+
+    attr_accessor :meta
 
     # Attribute mapping from ruby-style variable name to JSON key.
     def self.attribute_map
       {
-        :'hostname' => :'hostname'
+        :'data' => :'data',
+        :'meta' => :'meta'
       }
     end
 
@@ -38,13 +40,16 @@ module FinaticServer
     # Attribute type mapping.
     def self.openapi_types
       {
-        :'hostname' => :'String'
+        :'data' => :'FDXWebhookRedelivery',
+        :'meta' => :'Hash<String, Object>'
       }
     end
 
     # List of attributes with nullable: true
     def self.openapi_nullable
       Set.new([
+        :'data',
+        :'meta'
       ])
     end
 
@@ -52,22 +57,26 @@ module FinaticServer
     # @param [Hash] attributes Model attributes in the form of hash
     def initialize(attributes = {})
       if (!attributes.is_a?(Hash))
-        fail ArgumentError, "The input argument (attributes) must be a hash in `FinaticServer::MtIngestHostWrite` initialize method"
+        fail ArgumentError, "The input argument (attributes) must be a hash in `FinaticServer::FDXWebhookRedeliveryPayload` initialize method"
       end
 
       # check to see if the attribute exists and convert string to symbol for hash key
       acceptable_attribute_map = self.class.acceptable_attribute_map
       attributes = attributes.each_with_object({}) { |(k, v), h|
         if (!acceptable_attribute_map.key?(k.to_sym))
-          fail ArgumentError, "`#{k}` is not a valid attribute in `FinaticServer::MtIngestHostWrite`. Please check the name to make sure it's valid. List of attributes: " + acceptable_attribute_map.keys.inspect
+          fail ArgumentError, "`#{k}` is not a valid attribute in `FinaticServer::FDXWebhookRedeliveryPayload`. Please check the name to make sure it's valid. List of attributes: " + acceptable_attribute_map.keys.inspect
         end
         h[k.to_sym] = v
       }
 
-      if attributes.key?(:'hostname')
-        self.hostname = attributes[:'hostname']
-      else
-        self.hostname = nil
+      if attributes.key?(:'data')
+        self.data = attributes[:'data']
+      end
+
+      if attributes.key?(:'meta')
+        if (value = attributes[:'meta']).is_a?(Hash)
+          self.meta = value
+        end
       end
     end
 
@@ -76,18 +85,6 @@ module FinaticServer
     def list_invalid_properties
       warn '[DEPRECATED] the `list_invalid_properties` method is obsolete'
       invalid_properties = Array.new
-      if @hostname.nil?
-        invalid_properties.push('invalid value for "hostname", hostname cannot be nil.')
-      end
-
-      if @hostname.to_s.length > 253
-        invalid_properties.push('invalid value for "hostname", the character length must be smaller than or equal to 253.')
-      end
-
-      if @hostname.to_s.length < 1
-        invalid_properties.push('invalid value for "hostname", the character length must be greater than or equal to 1.')
-      end
-
       invalid_properties
     end
 
@@ -95,28 +92,7 @@ module FinaticServer
     # @return true if the model is valid
     def valid?
       warn '[DEPRECATED] the `valid?` method is obsolete'
-      return false if @hostname.nil?
-      return false if @hostname.to_s.length > 253
-      return false if @hostname.to_s.length < 1
       true
-    end
-
-    # Custom attribute writer method with validation
-    # @param [Object] hostname Value to be assigned
-    def hostname=(hostname)
-      if hostname.nil?
-        fail ArgumentError, 'hostname cannot be nil'
-      end
-
-      if hostname.to_s.length > 253
-        fail ArgumentError, 'invalid value for "hostname", the character length must be smaller than or equal to 253.'
-      end
-
-      if hostname.to_s.length < 1
-        fail ArgumentError, 'invalid value for "hostname", the character length must be greater than or equal to 1.'
-      end
-
-      @hostname = hostname
     end
 
     # Checks equality by comparing each attribute.
@@ -124,7 +100,8 @@ module FinaticServer
     def ==(o)
       return true if self.equal?(o)
       self.class == o.class &&
-          hostname == o.hostname
+          data == o.data &&
+          meta == o.meta
     end
 
     # @see the `==` method
@@ -136,7 +113,7 @@ module FinaticServer
     # Calculates hash code according to all attributes.
     # @return [Integer] Hash code
     def hash
-      [hostname].hash
+      [data, meta].hash
     end
 
     # Builds the object from hash

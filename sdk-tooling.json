@@ -7,6 +7,7 @@
         "profile": "server",
         "from": "oas31",
         "output": "server.ruby.json",
+        "collapse_scalar_unions": true,
         "freeform": [
           "AccountOrderPayload"
         ]

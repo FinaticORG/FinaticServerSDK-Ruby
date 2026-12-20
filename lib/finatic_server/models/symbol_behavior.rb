@@ -65,14 +65,14 @@ module FinaticServer
     def self.openapi_types
       {
         :'asset_class' => :'String',
-        :'average_holding_hours' => :'Float',
-        :'fees' => :'Float',
-        :'gross_pnl' => :'Float',
+        :'average_holding_hours' => :'String',
+        :'fees' => :'String',
+        :'gross_pnl' => :'String',
         :'losses' => :'Integer',
-        :'net_pnl' => :'Float',
+        :'net_pnl' => :'String',
         :'symbol' => :'String',
         :'trades' => :'Integer',
-        :'win_rate' => :'Float',
+        :'win_rate' => :'String',
         :'wins' => :'Integer'
       }
     end

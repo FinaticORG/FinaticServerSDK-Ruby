@@ -94,17 +94,17 @@ module FinaticServer
     def self.openapi_types
       {
         :'account_ids' => :'Array<String>',
-        :'annualized_return' => :'Float',
-        :'annualized_volatility' => :'Float',
+        :'annualized_return' => :'String',
+        :'annualized_volatility' => :'String',
         :'consistency' => :'Consistency',
         :'coverage' => :'RiskAdjustedCoverage',
         :'currency' => :'String',
         :'daily_values' => :'Array<DailyValue>',
         :'drawdown' => :'DrawdownRecovery',
-        :'observations_per_year' => :'Float',
+        :'observations_per_year' => :'String',
         :'reason' => :'String',
-        :'sharpe' => :'Float',
-        :'sortino' => :'Float'
+        :'sharpe' => :'String',
+        :'sortino' => :'String'
       }
     end
 

@@ -16,6 +16,7 @@ require 'time'
 module FinaticServer
   # FDX-style order leg schema for multi-leg orders.
   class FDXOrderLeg < ApiModelBase
+    # Asset type Known values: EQUITY, OPTION, CRYPTO, FOREX, FUTURE, FUTURE_OPTION, BOND, CFD, EVENT_CONTRACT.
     attr_accessor :asset_type
 
     attr_accessor :average_fill_price
@@ -59,8 +60,10 @@ module FinaticServer
     # Symbol or instrument identifier
     attr_accessor :security_id
 
+    # Security ID type (SYMBOL, CUSIP, ISIN, etc.) Known values: SYMBOL, CUSIP, ISIN, CONTRACT_CODE.
     attr_accessor :security_id_type
 
+    # Order side (BUY, SELL) Known values: BUY, SELL, UNKNOWN.
     attr_accessor :side
 
     attr_accessor :stop_price
@@ -119,32 +122,32 @@ module FinaticServer
     # Attribute type mapping.
     def self.openapi_types
       {
-        :'asset_type' => :'Assettype',
-        :'average_fill_price' => :'Float',
+        :'asset_type' => :'String',
+        :'average_fill_price' => :'String',
         :'broker_provided_symbol' => :'String',
         :'contract_code' => :'String',
-        :'contract_multiplier' => :'Float',
+        :'contract_multiplier' => :'String',
         :'crypto_base_symbol' => :'String',
         :'crypto_quote_symbol' => :'String',
         :'expiration_date' => :'Date',
-        :'filled_quantity' => :'Float',
-        :'future_underlying_asset_type' => :'Futureunderlyingassettype',
+        :'filled_quantity' => :'String',
+        :'future_underlying_asset_type' => :'String',
         :'instrument' => :'FDXInstrumentDescriptor',
         :'leg_index' => :'Integer',
-        :'limit_price' => :'Float',
-        :'notional' => :'Float',
+        :'limit_price' => :'String',
+        :'notional' => :'String',
         :'option_type' => :'String',
-        :'position_intent' => :'Positionintent',
-        :'quantity' => :'Float',
+        :'position_intent' => :'String',
+        :'quantity' => :'String',
         :'quote_currency' => :'String',
-        :'remaining_quantity' => :'Float',
+        :'remaining_quantity' => :'String',
         :'security_id' => :'String',
-        :'security_id_type' => :'Securityidtype',
-        :'side' => :'Side2',
-        :'stop_price' => :'Float',
-        :'strike_price' => :'Float',
-        :'tick_size' => :'Float',
-        :'tick_value' => :'Float',
+        :'security_id_type' => :'String',
+        :'side' => :'String',
+        :'stop_price' => :'String',
+        :'strike_price' => :'String',
+        :'tick_size' => :'String',
+        :'tick_value' => :'String',
         :'underlying_symbol' => :'String'
       }
     end

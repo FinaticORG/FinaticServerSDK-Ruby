@@ -76,10 +76,10 @@ module FinaticServer
     # Attribute type mapping.
     def self.openapi_types
       {
-        :'amount' => :'Float',
-        :'converted_amount' => :'Float',
+        :'amount' => :'String',
+        :'converted_amount' => :'String',
         :'currency' => :'String',
-        :'rate' => :'Float',
+        :'rate' => :'String',
         :'rate_date' => :'Date',
         :'status' => :'String'
       }

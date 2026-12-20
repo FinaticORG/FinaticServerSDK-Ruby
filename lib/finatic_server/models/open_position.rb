@@ -99,13 +99,13 @@ module FinaticServer
         :'account_mode' => :'String',
         :'asset_class' => :'String',
         :'notional' => :'Boolean',
-        :'price' => :'Float',
-        :'quantity' => :'Float',
+        :'price' => :'String',
+        :'quantity' => :'String',
         :'side' => :'String',
         :'symbol' => :'String',
-        :'unrealized_pl' => :'Float',
+        :'unrealized_pl' => :'String',
         :'unrealized_pl_source' => :'String',
-        :'value' => :'Float',
+        :'value' => :'String',
         :'value_source' => :'String'
       }
     end

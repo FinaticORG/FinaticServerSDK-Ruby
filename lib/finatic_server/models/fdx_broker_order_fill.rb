@@ -16,6 +16,7 @@ require 'time'
 module FinaticServer
   # FDX-style order fill/execution schema.  Represents individual order executions/fills.
   class FDXBrokerOrderFill < ApiModelBase
+    # Asset type Known values: EQUITY, OPTION, CRYPTO, FOREX, FUTURE, FUTURE_OPTION, BOND, CFD, EVENT_CONTRACT.
     attr_accessor :asset_type
 
     attr_accessor :commission
@@ -39,8 +40,10 @@ module FinaticServer
     # Parent order identifier
     attr_accessor :order_id
 
+    # Execution price
     attr_accessor :price
 
+    # Filled quantity
     attr_accessor :quantity
 
     attr_accessor :quote_currency
@@ -48,8 +51,10 @@ module FinaticServer
     # Security identifier
     attr_accessor :security_id
 
+    # Security ID type (SYMBOL, CUSIP, ISIN, etc.) Known values: SYMBOL, CUSIP, ISIN, CONTRACT_CODE.
     attr_accessor :security_id_type
 
+    # Execution side (BUY, SELL) Known values: BUY, SELL, UNKNOWN.
     attr_accessor :side
 
     attr_accessor :tick_size
@@ -99,9 +104,9 @@ module FinaticServer
     # Attribute type mapping.
     def self.openapi_types
       {
-        :'asset_type' => :'Assettype',
-        :'commission' => :'Commission',
-        :'contract_multiplier' => :'Contractmultiplier',
+        :'asset_type' => :'String',
+        :'commission' => :'String',
+        :'contract_multiplier' => :'String',
         :'executed_at' => :'Time',
         :'execution_id' => :'String',
         :'fill_id' => :'String',
@@ -109,14 +114,14 @@ module FinaticServer
         :'leg_id' => :'String',
         :'metadata' => :'Hash<String, Object>',
         :'order_id' => :'String',
-        :'price' => :'Price',
-        :'quantity' => :'Quantity',
+        :'price' => :'String',
+        :'quantity' => :'String',
         :'quote_currency' => :'String',
         :'security_id' => :'String',
-        :'security_id_type' => :'Securityidtype',
-        :'side' => :'Side',
-        :'tick_size' => :'Ticksize',
-        :'tick_value' => :'Tickvalue',
+        :'security_id_type' => :'String',
+        :'side' => :'String',
+        :'tick_size' => :'String',
+        :'tick_value' => :'String',
         :'trade_id' => :'String',
         :'venue' => :'String'
       }

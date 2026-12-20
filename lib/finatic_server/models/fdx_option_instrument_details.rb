@@ -78,7 +78,7 @@ module FinaticServer
         :'contract_multiplier' => :'Integer',
         :'expiration_date' => :'Date',
         :'option_type' => :'String',
-        :'strike_price' => :'Strikeprice',
+        :'strike_price' => :'String',
         :'underlying_finatic_instrument_id' => :'String',
         :'underlying_symbol' => :'String'
       }

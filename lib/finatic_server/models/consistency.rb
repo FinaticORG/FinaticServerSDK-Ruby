@@ -70,9 +70,9 @@ module FinaticServer
         :'negative_days' => :'Integer',
         :'negative_weeks' => :'Integer',
         :'positive_days' => :'Integer',
-        :'positive_days_share' => :'Float',
+        :'positive_days_share' => :'String',
         :'positive_weeks' => :'Integer',
-        :'positive_weeks_share' => :'Float',
+        :'positive_weeks_share' => :'String',
         :'weeks_observed' => :'Integer'
       }
     end

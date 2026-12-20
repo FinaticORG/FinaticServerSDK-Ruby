@@ -70,10 +70,10 @@ module FinaticServer
         :'by_symbol' => :'Array<SymbolRealizedPnl>',
         :'coverage' => :'RealizedPnlCoverage',
         :'currency' => :'String',
-        :'fees' => :'Float',
-        :'gross_realized_pnl' => :'Float',
-        :'partial_realized_pnl' => :'Float',
-        :'realized_pnl' => :'Float',
+        :'fees' => :'String',
+        :'gross_realized_pnl' => :'String',
+        :'partial_realized_pnl' => :'String',
+        :'realized_pnl' => :'String',
         :'stats' => :'TradeStats',
         :'trades' => :'Array<RealizedTrade>'
       }

@@ -55,10 +55,10 @@ module FinaticServer
       {
         :'asset_class' => :'String',
         :'rank' => :'Integer',
-        :'share_of_account_value' => :'Float',
-        :'share_of_positions' => :'Float',
+        :'share_of_account_value' => :'String',
+        :'share_of_positions' => :'String',
         :'symbol' => :'String',
-        :'value' => :'Float'
+        :'value' => :'String'
       }
     end
 

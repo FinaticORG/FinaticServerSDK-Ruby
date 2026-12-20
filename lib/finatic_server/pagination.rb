@@ -61,7 +61,11 @@ module FinaticServer
       end
     end
 
+    # meta is the generated PageMeta on typed list calls, a Hash elsewhere.
     def meta_value(meta, key)
+      return meta.public_send(key) if !meta.is_a?(Hash) && meta.respond_to?(key)
+      return nil unless meta.respond_to?(:[])
+
       meta[key] || meta[key.to_sym]
     end
   end

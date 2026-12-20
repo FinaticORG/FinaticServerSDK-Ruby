@@ -45,7 +45,7 @@ module FinaticServer
     def self.openapi_types
       {
         :'period' => :'String',
-        :'realized_pnl' => :'Float',
+        :'realized_pnl' => :'String',
         :'trades' => :'Integer'
       }
     end

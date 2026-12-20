@@ -21,6 +21,7 @@ Gem::Specification.new do |s|
     'rubygems_mfa_required' => 'true'
   }
 
+  s.add_dependency 'bigdecimal', '>= 3.1'
   s.add_dependency 'faraday', '>= 2.0', '< 3.0'
   s.add_dependency 'faraday-multipart', '~> 1.0'
   s.add_dependency 'marcel', '>= 1', '< 3'

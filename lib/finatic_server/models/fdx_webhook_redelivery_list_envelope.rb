@@ -14,17 +14,23 @@ require 'date'
 require 'time'
 
 module FinaticServer
-  # Immutable result-set locator for a completed grouped sync.
-  class FDXSyncSummaryResult < ApiModelBase
-    attr_accessor :cursor
+  class FDXWebhookRedeliveryListEnvelope < ApiModelBase
+    attr_accessor :error
 
-    attr_accessor :resource_url
+    attr_accessor :success
+
+    # Request trace identifier for tracking and debugging. Auto-generated if not provided.
+    attr_accessor :trace_id
+
+    attr_accessor :warning
 
     # Attribute mapping from ruby-style variable name to JSON key.
     def self.attribute_map
       {
-        :'cursor' => :'cursor',
-        :'resource_url' => :'resourceUrl'
+        :'error' => :'error',
+        :'success' => :'success',
+        :'trace_id' => :'trace_id',
+        :'warning' => :'warning'
       }
     end
 
@@ -41,14 +47,19 @@ module FinaticServer
     # Attribute type mapping.
     def self.openapi_types
       {
-        :'cursor' => :'String',
-        :'resource_url' => :'String'
+        :'error' => :'Hash<String, Object>',
+        :'success' => :'FDXWebhookRedeliveryListPayload',
+        :'trace_id' => :'String',
+        :'warning' => :'Array<Hash<String, Object>>'
       }
     end
 
     # List of attributes with nullable: true
     def self.openapi_nullable
       Set.new([
+        :'error',
+        :'success',
+        :'warning'
       ])
     end
 
@@ -56,28 +67,38 @@ module FinaticServer
     # @param [Hash] attributes Model attributes in the form of hash
     def initialize(attributes = {})
       if (!attributes.is_a?(Hash))
-        fail ArgumentError, "The input argument (attributes) must be a hash in `FinaticServer::FDXSyncSummaryResult` initialize method"
+        fail ArgumentError, "The input argument (attributes) must be a hash in `FinaticServer::FDXWebhookRedeliveryListEnvelope` initialize method"
       end
 
       # check to see if the attribute exists and convert string to symbol for hash key
       acceptable_attribute_map = self.class.acceptable_attribute_map
       attributes = attributes.each_with_object({}) { |(k, v), h|
         if (!acceptable_attribute_map.key?(k.to_sym))
-          fail ArgumentError, "`#{k}` is not a valid attribute in `FinaticServer::FDXSyncSummaryResult`. Please check the name to make sure it's valid. List of attributes: " + acceptable_attribute_map.keys.inspect
+          fail ArgumentError, "`#{k}` is not a valid attribute in `FinaticServer::FDXWebhookRedeliveryListEnvelope`. Please check the name to make sure it's valid. List of attributes: " + acceptable_attribute_map.keys.inspect
         end
         h[k.to_sym] = v
       }
 
-      if attributes.key?(:'cursor')
-        self.cursor = attributes[:'cursor']
-      else
-        self.cursor = nil
+      if attributes.key?(:'error')
+        if (value = attributes[:'error']).is_a?(Hash)
+          self.error = value
+        end
       end
 
-      if attributes.key?(:'resource_url')
-        self.resource_url = attributes[:'resource_url']
+      if attributes.key?(:'success')
+        self.success = attributes[:'success']
+      end
+
+      if attributes.key?(:'trace_id')
+        self.trace_id = attributes[:'trace_id']
       else
-        self.resource_url = nil
+        self.trace_id = ''
+      end
+
+      if attributes.key?(:'warning')
+        if (value = attributes[:'warning']).is_a?(Array)
+          self.warning = value
+        end
       end
     end
 
@@ -86,22 +107,6 @@ module FinaticServer
     def list_invalid_properties
       warn '[DEPRECATED] the `list_invalid_properties` method is obsolete'
       invalid_properties = Array.new
-      if @cursor.nil?
-        invalid_properties.push('invalid value for "cursor", cursor cannot be nil.')
-      end
-
-      if @cursor.to_s.length < 1
-        invalid_properties.push('invalid value for "cursor", the character length must be greater than or equal to 1.')
-      end
-
-      if @resource_url.nil?
-        invalid_properties.push('invalid value for "resource_url", resource_url cannot be nil.')
-      end
-
-      if @resource_url.to_s.length < 1
-        invalid_properties.push('invalid value for "resource_url", the character length must be greater than or equal to 1.')
-      end
-
       invalid_properties
     end
 
@@ -109,39 +114,7 @@ module FinaticServer
     # @return true if the model is valid
     def valid?
       warn '[DEPRECATED] the `valid?` method is obsolete'
-      return false if @cursor.nil?
-      return false if @cursor.to_s.length < 1
-      return false if @resource_url.nil?
-      return false if @resource_url.to_s.length < 1
       true
-    end
-
-    # Custom attribute writer method with validation
-    # @param [Object] cursor Value to be assigned
-    def cursor=(cursor)
-      if cursor.nil?
-        fail ArgumentError, 'cursor cannot be nil'
-      end
-
-      if cursor.to_s.length < 1
-        fail ArgumentError, 'invalid value for "cursor", the character length must be greater than or equal to 1.'
-      end
-
-      @cursor = cursor
-    end
-
-    # Custom attribute writer method with validation
-    # @param [Object] resource_url Value to be assigned
-    def resource_url=(resource_url)
-      if resource_url.nil?
-        fail ArgumentError, 'resource_url cannot be nil'
-      end
-
-      if resource_url.to_s.length < 1
-        fail ArgumentError, 'invalid value for "resource_url", the character length must be greater than or equal to 1.'
-      end
-
-      @resource_url = resource_url
     end
 
     # Checks equality by comparing each attribute.
@@ -149,8 +122,10 @@ module FinaticServer
     def ==(o)
       return true if self.equal?(o)
       self.class == o.class &&
-          cursor == o.cursor &&
-          resource_url == o.resource_url
+          error == o.error &&
+          success == o.success &&
+          trace_id == o.trace_id &&
+          warning == o.warning
     end
 
     # @see the `==` method
@@ -162,7 +137,7 @@ module FinaticServer
     # Calculates hash code according to all attributes.
     # @return [Integer] Hash code
     def hash
-      [cursor, resource_url].hash
+      [error, success, trace_id, warning].hash
     end
 
     # Builds the object from hash

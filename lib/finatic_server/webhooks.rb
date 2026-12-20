@@ -8,6 +8,7 @@
 # from the signed body's createdAt. Deliveries are at-least-once: deduplicate
 # on eventId.
 
+require 'bigdecimal'
 require 'json'
 require 'openssl'
 require 'time'
@@ -28,12 +29,11 @@ module FinaticServer
   # A verified delivery. Field readers mirror FDXWebhookPayload; to_h is the
   # parsed body (string keys, unknown fields kept).
   class WebhookEvent
-    attr_reader :raw, :sync_summary
+    attr_reader :raw
 
-    def initialize(body_hash, raw, sync_summary = nil)
+    def initialize(body_hash, raw)
       @body = body_hash
       @raw = raw
-      @sync_summary = sync_summary
     end
 
     def event_id = @body['eventId']
@@ -59,10 +59,6 @@ module FinaticServer
     DEFAULT_TOLERANCE = 300
     SIGNATURE_HEADERS = %w[finatic-signature x-finatic-signature].freeze
     SIGNATURE_PREFIX = 'sha256='
-    GROUPED_SYNC_EVENT_RESOURCES = {
-      'account.orders.updated' => 'orders',
-      'account.transactions.updated' => 'transactions'
-    }.freeze
     REQUIRED_FIELDS = %w[companyAccountId createdAt environment eventId eventType resource].freeze
     HEX_SHA256 = /\A[0-9a-fA-F]{64}\z/
 
@@ -104,7 +100,7 @@ module FinaticServer
       raise WebhookVerificationError.new('signature_mismatch', 'webhook signature does not match') unless valid_signature?(raw_body, signature, secret)
 
       body = begin
-        JSON.parse(raw_body.dup.force_encoding(Encoding::UTF_8))
+        JSON.parse(raw_body.dup.force_encoding(Encoding::UTF_8), decimal_class: BigDecimal)
       rescue JSON::ParserError
         raise WebhookVerificationError.new('invalid_payload', 'webhook body is not valid JSON')
       end
@@ -112,46 +108,7 @@ module FinaticServer
 
       check_window(body, tolerance, now) if tolerance && tolerance.to_f.positive?
       validate_payload(body)
-      summary = nil
-      if GROUPED_SYNC_EVENT_RESOURCES.key?(body['eventType'])
-        begin
-          summary = decode_grouped_sync(body)
-        rescue ArgumentError => e
-          raise WebhookVerificationError.new('invalid_payload', "invalid grouped-sync event: #{e.message}")
-        end
-      end
-      WebhookEvent.new(body, raw_body, summary)
-    end
-
-    # Typed sync summary (FinaticServer::FDXSyncSummaryData) of a grouped-sync
-    # event (WebhookEvent or parsed Hash). Checks event type, resource scope and
-    # count variant; does not authenticate the delivery. Raises ArgumentError.
-    def decode_grouped_sync(event)
-      body = event.is_a?(WebhookEvent) ? event.to_h : event.to_h.transform_keys(&:to_s)
-      expected = GROUPED_SYNC_EVENT_RESOURCES[body['eventType']]
-      raise ArgumentError, "#{body['eventType'].inspect} is not a grouped-sync event" unless expected
-
-      resource = body['resource'].is_a?(Hash) ? body['resource'] : {}
-      raise ArgumentError, 'grouped event resourceType does not match eventType' unless resource['resourceType'] == expected
-      raise ArgumentError, 'grouped event resource requires accountId and grantId' if blank?(resource['accountId']) || blank?(resource['grantId'])
-
-      data = body['data']
-      raise ArgumentError, 'grouped-sync event has no data object' unless data.is_a?(Hash)
-
-      counts = data['changeCounts'].is_a?(Hash) ? data['changeCounts'] : {}
-      has_fills = counts.key?('fillsCreated')
-      raise ArgumentError, 'account.orders.updated requires changeCounts.fillsCreated' if body['eventType'] == 'account.orders.updated' && !has_fills
-      raise ArgumentError, 'account.transactions.updated must not include changeCounts.fillsCreated' if body['eventType'] == 'account.transactions.updated' && has_fills
-
-      %w[batchId changeCounts completedAt origin result].each do |field|
-        raise ArgumentError, "sync summary is missing #{field}" unless data.key?(field)
-      end
-      # Generated models expect symbol keys (as the generated client deserializes).
-      FDXSyncSummaryData.build_from_hash(JSON.parse(JSON.generate(data), symbolize_names: true))
-    rescue ArgumentError
-      raise
-    rescue StandardError => e
-      raise ArgumentError, "invalid grouped-sync data: #{e.message}"
+      WebhookEvent.new(body, raw_body)
     end
 
     def check_window(body, tolerance, now)
@@ -201,10 +158,6 @@ module FinaticServer
         return value.to_s.strip unless value.nil? || value.to_s.strip.empty?
       end
       nil
-    end
-
-    def blank?(value)
-      value.nil? || value.to_s.empty?
     end
   end
 end

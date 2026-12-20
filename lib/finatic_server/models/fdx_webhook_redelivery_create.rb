@@ -14,37 +14,52 @@ require 'date'
 require 'time'
 
 module FinaticServer
-  class MtIngestHostStatus < ApiModelBase
-    attr_accessor :active
+  # Re-send stored events to one endpoint (by event id or time range).
+  class FDXWebhookRedeliveryCreate < ApiModelBase
+    attr_accessor :environment
 
-    attr_accessor :active_hostname
+    attr_accessor :event_ids
 
-    attr_accessor :dns_target_configured
+    attr_accessor :event_types
 
-    attr_accessor :enabled
+    attr_accessor :from
 
-    attr_accessor :ingest_cname_target
+    # Skip events this endpoint already acknowledged (default). Set false to re-send them too.
+    attr_accessor :only_undelivered
 
-    attr_accessor :mt_ingest_host
+    attr_accessor :to
 
-    attr_accessor :notice
+    class EnumAttributeValidator
+      attr_reader :datatype
+      attr_reader :allowable_values
 
-    attr_accessor :pending
+      def initialize(datatype, allowable_values)
+        @allowable_values = allowable_values.map do |value|
+          case datatype.to_s
+          when /Integer/i
+            value.to_i
+          when /Float/i
+            value.to_f
+          else
+            value
+          end
+        end
+      end
 
-    attr_accessor :required_dns_records
+      def valid?(value)
+        !value || allowable_values.include?(value)
+      end
+    end
 
     # Attribute mapping from ruby-style variable name to JSON key.
     def self.attribute_map
       {
-        :'active' => :'active',
-        :'active_hostname' => :'active_hostname',
-        :'dns_target_configured' => :'dns_target_configured',
-        :'enabled' => :'enabled',
-        :'ingest_cname_target' => :'ingest_cname_target',
-        :'mt_ingest_host' => :'mt_ingest_host',
-        :'notice' => :'notice',
-        :'pending' => :'pending',
-        :'required_dns_records' => :'required_dns_records'
+        :'environment' => :'environment',
+        :'event_ids' => :'eventIds',
+        :'event_types' => :'eventTypes',
+        :'from' => :'from',
+        :'only_undelivered' => :'onlyUndelivered',
+        :'to' => :'to'
       }
     end
 
@@ -61,27 +76,23 @@ module FinaticServer
     # Attribute type mapping.
     def self.openapi_types
       {
-        :'active' => :'MtIngestHostActive',
-        :'active_hostname' => :'String',
-        :'dns_target_configured' => :'Boolean',
-        :'enabled' => :'Boolean',
-        :'ingest_cname_target' => :'String',
-        :'mt_ingest_host' => :'String',
-        :'notice' => :'String',
-        :'pending' => :'MtIngestHostPending',
-        :'required_dns_records' => :'Array<MtIngestDnsRecord>'
+        :'environment' => :'String',
+        :'event_ids' => :'Array<String>',
+        :'event_types' => :'Array<String>',
+        :'from' => :'Time',
+        :'only_undelivered' => :'Boolean',
+        :'to' => :'Time'
       }
     end
 
     # List of attributes with nullable: true
     def self.openapi_nullable
       Set.new([
-        :'active',
-        :'active_hostname',
-        :'ingest_cname_target',
-        :'mt_ingest_host',
-        :'notice',
-        :'pending',
+        :'environment',
+        :'event_ids',
+        :'event_types',
+        :'from',
+        :'to'
       ])
     end
 
@@ -89,58 +100,46 @@ module FinaticServer
     # @param [Hash] attributes Model attributes in the form of hash
     def initialize(attributes = {})
       if (!attributes.is_a?(Hash))
-        fail ArgumentError, "The input argument (attributes) must be a hash in `FinaticServer::MtIngestHostStatus` initialize method"
+        fail ArgumentError, "The input argument (attributes) must be a hash in `FinaticServer::FDXWebhookRedeliveryCreate` initialize method"
       end
 
       # check to see if the attribute exists and convert string to symbol for hash key
       acceptable_attribute_map = self.class.acceptable_attribute_map
       attributes = attributes.each_with_object({}) { |(k, v), h|
         if (!acceptable_attribute_map.key?(k.to_sym))
-          fail ArgumentError, "`#{k}` is not a valid attribute in `FinaticServer::MtIngestHostStatus`. Please check the name to make sure it's valid. List of attributes: " + acceptable_attribute_map.keys.inspect
+          fail ArgumentError, "`#{k}` is not a valid attribute in `FinaticServer::FDXWebhookRedeliveryCreate`. Please check the name to make sure it's valid. List of attributes: " + acceptable_attribute_map.keys.inspect
         end
         h[k.to_sym] = v
       }
 
-      if attributes.key?(:'active')
-        self.active = attributes[:'active']
+      if attributes.key?(:'environment')
+        self.environment = attributes[:'environment']
       end
 
-      if attributes.key?(:'active_hostname')
-        self.active_hostname = attributes[:'active_hostname']
-      end
-
-      if attributes.key?(:'dns_target_configured')
-        self.dns_target_configured = attributes[:'dns_target_configured']
-      else
-        self.dns_target_configured = false
-      end
-
-      if attributes.key?(:'enabled')
-        self.enabled = attributes[:'enabled']
-      else
-        self.enabled = nil
-      end
-
-      if attributes.key?(:'ingest_cname_target')
-        self.ingest_cname_target = attributes[:'ingest_cname_target']
-      end
-
-      if attributes.key?(:'mt_ingest_host')
-        self.mt_ingest_host = attributes[:'mt_ingest_host']
-      end
-
-      if attributes.key?(:'notice')
-        self.notice = attributes[:'notice']
-      end
-
-      if attributes.key?(:'pending')
-        self.pending = attributes[:'pending']
-      end
-
-      if attributes.key?(:'required_dns_records')
-        if (value = attributes[:'required_dns_records']).is_a?(Array)
-          self.required_dns_records = value
+      if attributes.key?(:'event_ids')
+        if (value = attributes[:'event_ids']).is_a?(Array)
+          self.event_ids = value
         end
+      end
+
+      if attributes.key?(:'event_types')
+        if (value = attributes[:'event_types']).is_a?(Array)
+          self.event_types = value
+        end
+      end
+
+      if attributes.key?(:'from')
+        self.from = attributes[:'from']
+      end
+
+      if attributes.key?(:'only_undelivered')
+        self.only_undelivered = attributes[:'only_undelivered']
+      else
+        self.only_undelivered = true
+      end
+
+      if attributes.key?(:'to')
+        self.to = attributes[:'to']
       end
     end
 
@@ -149,8 +148,8 @@ module FinaticServer
     def list_invalid_properties
       warn '[DEPRECATED] the `list_invalid_properties` method is obsolete'
       invalid_properties = Array.new
-      if @enabled.nil?
-        invalid_properties.push('invalid value for "enabled", enabled cannot be nil.')
+      if !@event_ids.nil? && @event_ids.length > 100
+        invalid_properties.push('invalid value for "event_ids", number of items must be less than or equal to 100.')
       end
 
       invalid_properties
@@ -160,18 +159,30 @@ module FinaticServer
     # @return true if the model is valid
     def valid?
       warn '[DEPRECATED] the `valid?` method is obsolete'
-      return false if @enabled.nil?
+      environment_validator = EnumAttributeValidator.new('String', ["live", "sandbox"])
+      return false unless environment_validator.valid?(@environment)
+      return false if !@event_ids.nil? && @event_ids.length > 100
       true
     end
 
+    # Custom attribute writer method checking allowed values (enum).
+    # @param [Object] environment Object to be assigned
+    def environment=(environment)
+      validator = EnumAttributeValidator.new('String', ["live", "sandbox"])
+      unless validator.valid?(environment)
+        fail ArgumentError, "invalid value for \"environment\", must be one of #{validator.allowable_values}."
+      end
+      @environment = environment
+    end
+
     # Custom attribute writer method with validation
-    # @param [Object] enabled Value to be assigned
-    def enabled=(enabled)
-      if enabled.nil?
-        fail ArgumentError, 'enabled cannot be nil'
+    # @param [Object] event_ids Value to be assigned
+    def event_ids=(event_ids)
+      if !event_ids.nil? && event_ids.length > 100
+        fail ArgumentError, 'invalid value for "event_ids", number of items must be less than or equal to 100.'
       end
 
-      @enabled = enabled
+      @event_ids = event_ids
     end
 
     # Checks equality by comparing each attribute.
@@ -179,15 +190,12 @@ module FinaticServer
     def ==(o)
       return true if self.equal?(o)
       self.class == o.class &&
-          active == o.active &&
-          active_hostname == o.active_hostname &&
-          dns_target_configured == o.dns_target_configured &&
-          enabled == o.enabled &&
-          ingest_cname_target == o.ingest_cname_target &&
-          mt_ingest_host == o.mt_ingest_host &&
-          notice == o.notice &&
-          pending == o.pending &&
-          required_dns_records == o.required_dns_records
+          environment == o.environment &&
+          event_ids == o.event_ids &&
+          event_types == o.event_types &&
+          from == o.from &&
+          only_undelivered == o.only_undelivered &&
+          to == o.to
     end
 
     # @see the `==` method
@@ -199,7 +207,7 @@ module FinaticServer
     # Calculates hash code according to all attributes.
     # @return [Integer] Hash code
     def hash
-      [active, active_hostname, dns_target_configured, enabled, ingest_cname_target, mt_ingest_host, notice, pending, required_dns_records].hash
+      [environment, event_ids, event_types, from, only_undelivered, to].hash
     end
 
     # Builds the object from hash

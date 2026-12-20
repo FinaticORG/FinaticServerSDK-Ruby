@@ -14,7 +14,7 @@ require 'date'
 require 'time'
 
 module FinaticServer
-  class MtIngestHostStatusPayload < ApiModelBase
+  class FDXWebhookRedeliveryListPayload < ApiModelBase
     attr_accessor :data
 
     attr_accessor :meta
@@ -40,7 +40,7 @@ module FinaticServer
     # Attribute type mapping.
     def self.openapi_types
       {
-        :'data' => :'MtIngestHostStatus',
+        :'data' => :'Array<FDXWebhookRedelivery>',
         :'meta' => :'Hash<String, Object>'
       }
     end
@@ -57,20 +57,22 @@ module FinaticServer
     # @param [Hash] attributes Model attributes in the form of hash
     def initialize(attributes = {})
       if (!attributes.is_a?(Hash))
-        fail ArgumentError, "The input argument (attributes) must be a hash in `FinaticServer::MtIngestHostStatusPayload` initialize method"
+        fail ArgumentError, "The input argument (attributes) must be a hash in `FinaticServer::FDXWebhookRedeliveryListPayload` initialize method"
       end
 
       # check to see if the attribute exists and convert string to symbol for hash key
       acceptable_attribute_map = self.class.acceptable_attribute_map
       attributes = attributes.each_with_object({}) { |(k, v), h|
         if (!acceptable_attribute_map.key?(k.to_sym))
-          fail ArgumentError, "`#{k}` is not a valid attribute in `FinaticServer::MtIngestHostStatusPayload`. Please check the name to make sure it's valid. List of attributes: " + acceptable_attribute_map.keys.inspect
+          fail ArgumentError, "`#{k}` is not a valid attribute in `FinaticServer::FDXWebhookRedeliveryListPayload`. Please check the name to make sure it's valid. List of attributes: " + acceptable_attribute_map.keys.inspect
         end
         h[k.to_sym] = v
       }
 
       if attributes.key?(:'data')
-        self.data = attributes[:'data']
+        if (value = attributes[:'data']).is_a?(Array)
+          self.data = value
+        end
       end
 
       if attributes.key?(:'meta')

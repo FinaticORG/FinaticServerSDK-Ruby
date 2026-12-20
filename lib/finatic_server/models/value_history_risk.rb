@@ -54,11 +54,11 @@ module FinaticServer
     # Attribute type mapping.
     def self.openapi_types
       {
-        :'current_drawdown' => :'Float',
-        :'max_drawdown' => :'Float',
+        :'current_drawdown' => :'String',
+        :'max_drawdown' => :'String',
         :'max_drawdown_peak' => :'Date',
         :'max_drawdown_trough' => :'Date',
-        :'volatility' => :'Float',
+        :'volatility' => :'String',
         :'volatility_observations' => :'Integer'
       }
     end

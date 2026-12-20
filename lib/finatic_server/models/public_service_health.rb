@@ -90,16 +90,16 @@ module FinaticServer
     # Attribute type mapping.
     def self.openapi_types
       {
-        :'fresh_connection_share' => :'Float',
+        :'fresh_connection_share' => :'String',
         :'freshness_limit_seconds' => :'Integer',
         :'freshness_window_seconds' => :'Integer',
-        :'healthy_connection_share' => :'Float',
+        :'healthy_connection_share' => :'String',
         :'measured_at' => :'Time',
         :'reasons' => :'Array<ServiceReason>',
         :'status' => :'HealthStatus',
         :'status_label' => :'String',
-        :'sync_success_rate1h' => :'Float',
-        :'sync_success_rate24h' => :'Float'
+        :'sync_success_rate1h' => :'String',
+        :'sync_success_rate24h' => :'String'
       }
     end
 
