@@ -21,7 +21,7 @@ and appends `require 'finatic_server/sdk'` to the generated entry point.
 ```bash
 scripts/generate.sh      # curate spec/finaticapi-v1.json and regenerate (Docker)
 scripts/tooling.sh check_drift   # CI gate: the committed tree equals a fresh generation
-bundle exec rspec
+bundle exec rspec                # also enforces the SimpleCov gate: hand-written lib >= 96% line, 80% branch (generated api/models excluded)
 mock/run.sh server && bundle exec ruby examples/smoke.rb   # Prism mock smoke test
 ```
 

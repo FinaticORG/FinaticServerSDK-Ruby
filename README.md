@@ -250,7 +250,7 @@ tell which SDK versions are in use. It carries no user data.
 
 | Task | Command |
 |------|---------|
-| Test | `bundle exec rspec` |
+| Test | `bundle exec rspec` (SimpleCov gate on hand-written code: 96% line, 80% branch; report in `coverage/`) |
 | Regenerate | `scripts/generate.sh` (needs Docker) |
 | Drift check | `scripts/tooling.sh check_drift` |
 | Smoke vs mock | `mock/run.sh server && bundle exec ruby examples/smoke.rb` |
