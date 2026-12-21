@@ -1,6 +1,50 @@
 # Changelog
 
-## Unreleased
+## 0.5.0
+
+### Breaking changes
+
+- webhook signature v2, multi-secret verify, drop summary events (Ruby) (#43)
+
+### Features
+
+- **spec:** regenerate from FinaticAPI 4c04e6b51d19 (#62)
+- **spec:** regenerate from FinaticAPI 236160a5eae0 (#56)
+- **spec:** regenerate from FinaticAPI 18aca0457a39
+- **spec:** regenerate from FinaticAPI 8c5baeb53037
+- **spec:** regenerate from FinaticAPI a48f378d79fa (#39)
+- **spec:** regenerate from FinaticAPI 60f1d6f0f2dc (#37)
+- **spec:** regenerate from FinaticAPI 8924fc98946d (#31)
+- **spec:** regenerate from FinaticAPI 331e51abaa99 (#30)
+
+### Fixes
+
+- **realtime:** send ticket as first auth message, not in URL (OUT-20) (#48)
+- **orders:** exact decimal order writes; decimal conformance vectors (COV15-04) (#54)
+- **realtime:** event decimals parse as BigDecimal, not Float (COV15-04) (#53)
+- redact secrets in inspect/errors/debug logs, wire-name order docs, strict pagination, realtime handler outside lock (COV15-08/09/11/14/15/16/20/23/31) (#52)
+- **models:** money as decimal strings (BigDecimal parse); regenerate from API develop; lenient webhook verify (COV15-03/04/07) (#51)
+
+### Other changes
+
+- Sync main into develop before release (12-21) (#63)
+- re-pin shared .github workflows to main d0e7a15 (#61)
+- SimpleCov coverage gate on hand-written code (96% line / 80% branch; measured 97.7 / 82.9) (#60)
+- structure cleanup (linguist-generated, hand-written table, workflow test out of tests/) (#59)
+- **conformance:** run the shared pagination vectors (SDK-CL8) (#58)
+- architecture overview, how we work, docs checklist (#57)
+- **ci:** re-pin sdk-tooling to .github 6ba4153 (realtime conformance, gitleaks test-data allowlist) (#50)
+- **realtime:** run the client against the shared protocol simulator (SDK-F5 / SDK-CL15) (#49)
+- check the conformance vector copy in CI (conformance_dir) (#47)
+- **conformance:** shared cross-SDK vectors + fixes (error category/retryable/trace id) (#46)
+- **tooling:** shared sdk-tooling, thin workflows, one release system (#45)
+- the API contract is the one owner of this SDK's surface (#44)
+- **spec:** fail curation if a broker-credential route or model survives
+- **spec:** name analytics and holdings operations (#38)
+- **spec-sync:** regenerate only when the FinaticAPI spec hash changed (#34)
+- spec-sync starts CI, auto-merges and closes superseded regen PRs
+
+### Notes
 
 - **Fix (orders):** `place_order`/`modify_order` write money fields as exact JSON number literals: a `BigDecimal` becomes its plain digits (not `"0.1e1"`) and a `Float` its shortest decimal text (`187.25`); integers pass untouched. Pass `BigDecimal` or a decimal string, never float arithmetic. The shared `decimal.json` conformance vectors now run through REST models, webhooks, realtime events and the order body; REST, webhook and realtime reads were already exact (`BigDecimal`/decimal-string, #51/#53) (COV15-04).
 - **Feature (decimals, COV15-04):** order amounts are written as exact JSON number literals (`"price":0.1`), not quoted strings, as the order schema types them. A decimal `String` or `BigDecimal` under a decimal field name keeps its digits, and every `Float` in an order (nested legs included) is sent as its shortest round-trip digits in plain notation (`0.1` -> `0.1`, `1e-7` -> `0.0000001`, `5.0` -> `5`); `NaN`/`Infinity` raise `ArgumentError`. The decimal field names are generated from the shared `decimal.json` (`lib/finatic_server/decimal_fields.rb`, `scripts/gen_decimal_fields.py`). Not breaking.
