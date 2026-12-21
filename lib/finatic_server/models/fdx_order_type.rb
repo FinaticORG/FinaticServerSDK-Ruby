@@ -21,9 +21,11 @@ module FinaticServer
     STOP_LIMIT = "STOP_LIMIT".freeze
     TRAILING_STOP = "TRAILING_STOP".freeze
     MARKET_IF_TOUCHED = "MARKET_IF_TOUCHED".freeze
+    LIMIT_IF_TOUCHED = "LIMIT_IF_TOUCHED".freeze
+    TRAILING_STOP_LIMIT = "TRAILING_STOP_LIMIT".freeze
 
     def self.all_vars
-      @all_vars ||= [MARKET, LIMIT, STOP, STOP_LIMIT, TRAILING_STOP, MARKET_IF_TOUCHED].freeze
+      @all_vars ||= [MARKET, LIMIT, STOP, STOP_LIMIT, TRAILING_STOP, MARKET_IF_TOUCHED, LIMIT_IF_TOUCHED, TRAILING_STOP_LIMIT].freeze
     end
 
     # Builds the enum from string
