@@ -103,6 +103,9 @@ lib/finatic_server/models/fdx_order_side.rb
 lib/finatic_server/models/fdx_order_status.rb
 lib/finatic_server/models/fdx_order_type.rb
 lib/finatic_server/models/fdx_partial_option_instrument_details.rb
+lib/finatic_server/models/fdx_position_action_result.rb
+lib/finatic_server/models/fdx_position_action_result_envelope.rb
+lib/finatic_server/models/fdx_position_action_result_payload.rb
 lib/finatic_server/models/fdx_position_side.rb
 lib/finatic_server/models/fdx_position_status.rb
 lib/finatic_server/models/fdx_security_id_type.rb

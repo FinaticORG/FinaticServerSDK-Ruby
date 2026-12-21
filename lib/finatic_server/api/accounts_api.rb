@@ -58,6 +58,14 @@ module FinaticServer
       if @api_client.config.client_side_validation && idempotency_key.nil?
         fail ArgumentError, "Missing the required parameter 'idempotency_key' when calling AccountsApi.cancel_order"
       end
+      if @api_client.config.client_side_validation && idempotency_key.to_s.length > 255
+        fail ArgumentError, 'invalid value for "idempotency_key" when calling AccountsApi.cancel_order, the character length must be smaller than or equal to 255.'
+      end
+
+      if @api_client.config.client_side_validation && idempotency_key.to_s.length < 1
+        fail ArgumentError, 'invalid value for "idempotency_key" when calling AccountsApi.cancel_order, the character length must be greater than or equal to 1.'
+      end
+
       # resource path
       local_var_path = '/api/v1/accounts/{accountId}/orders/{orderId}'.sub('{' + 'accountId' + '}', CGI.escape(account_id.to_s)).sub('{' + 'orderId' + '}', CGI.escape(order_id.to_s))
 
@@ -97,6 +105,186 @@ module FinaticServer
       data, status_code, headers = @api_client.call_api(:DELETE, local_var_path, new_options)
       if @api_client.config.debugging
         @api_client.config.logger.debug "API called: AccountsApi#cancel_order\nData: #{data.inspect}\nStatus code: #{status_code}\nHeaders: #{headers}"
+      end
+      return data, status_code, headers
+    end
+
+    # Do Not Exercise Account Position
+    # Tell the broker not to auto-exercise an option position.
+    # @param account_id [String] Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
+    # @param position_id [String] Broker position or contract id from GET positions.
+    # @param idempotency_key [String] 
+    # @param [Hash] opts the optional parameters
+    # @option opts [String] :broker Optional broker id hint; must match account grant if set.
+    # @option opts [String] :x_finatic_environment 
+    # @return [FDXPositionActionResultEnvelope]
+    def do_not_exercise_position(account_id, position_id, idempotency_key, opts = {})
+      data, _status_code, _headers = do_not_exercise_position_with_http_info(account_id, position_id, idempotency_key, opts)
+      data
+    end
+
+    # Do Not Exercise Account Position
+    # Tell the broker not to auto-exercise an option position.
+    # @param account_id [String] Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
+    # @param position_id [String] Broker position or contract id from GET positions.
+    # @param idempotency_key [String] 
+    # @param [Hash] opts the optional parameters
+    # @option opts [String] :broker Optional broker id hint; must match account grant if set.
+    # @option opts [String] :x_finatic_environment 
+    # @return [Array<(FDXPositionActionResultEnvelope, Integer, Hash)>] FDXPositionActionResultEnvelope data, response status code and response headers
+    def do_not_exercise_position_with_http_info(account_id, position_id, idempotency_key, opts = {})
+      if @api_client.config.debugging
+        @api_client.config.logger.debug 'Calling API: AccountsApi.do_not_exercise_position ...'
+      end
+      # verify the required parameter 'account_id' is set
+      if @api_client.config.client_side_validation && account_id.nil?
+        fail ArgumentError, "Missing the required parameter 'account_id' when calling AccountsApi.do_not_exercise_position"
+      end
+      # verify the required parameter 'position_id' is set
+      if @api_client.config.client_side_validation && position_id.nil?
+        fail ArgumentError, "Missing the required parameter 'position_id' when calling AccountsApi.do_not_exercise_position"
+      end
+      # verify the required parameter 'idempotency_key' is set
+      if @api_client.config.client_side_validation && idempotency_key.nil?
+        fail ArgumentError, "Missing the required parameter 'idempotency_key' when calling AccountsApi.do_not_exercise_position"
+      end
+      if @api_client.config.client_side_validation && idempotency_key.to_s.length > 255
+        fail ArgumentError, 'invalid value for "idempotency_key" when calling AccountsApi.do_not_exercise_position, the character length must be smaller than or equal to 255.'
+      end
+
+      if @api_client.config.client_side_validation && idempotency_key.to_s.length < 1
+        fail ArgumentError, 'invalid value for "idempotency_key" when calling AccountsApi.do_not_exercise_position, the character length must be greater than or equal to 1.'
+      end
+
+      # resource path
+      local_var_path = '/api/v1/accounts/{accountId}/positions/{position_id}/do-not-exercise'.sub('{' + 'accountId' + '}', CGI.escape(account_id.to_s)).sub('{' + 'position_id' + '}', CGI.escape(position_id.to_s))
+
+      # query parameters
+      query_params = opts[:query_params] || {}
+      query_params[:'broker'] = opts[:'broker'] if !opts[:'broker'].nil?
+
+      # header parameters
+      header_params = opts[:header_params] || {}
+      # HTTP header 'Accept' (if needed)
+      header_params['Accept'] = @api_client.select_header_accept(['application/json']) unless header_params['Accept']
+      header_params[:'Idempotency-Key'] = idempotency_key
+      header_params[:'X-Finatic-Environment'] = opts[:'x_finatic_environment'] if !opts[:'x_finatic_environment'].nil?
+
+      # form parameters
+      form_params = opts[:form_params] || {}
+
+      # http body (model)
+      post_body = opts[:debug_body]
+
+      # return_type
+      return_type = opts[:debug_return_type] || 'FDXPositionActionResultEnvelope'
+
+      # auth_names
+      auth_names = opts[:debug_auth_names] || ['FinaticSession', 'FinaticSessionBearer']
+
+      new_options = opts.merge(
+        :operation => :"AccountsApi.do_not_exercise_position",
+        :header_params => header_params,
+        :query_params => query_params,
+        :form_params => form_params,
+        :body => post_body,
+        :auth_names => auth_names,
+        :return_type => return_type
+      )
+
+      data, status_code, headers = @api_client.call_api(:POST, local_var_path, new_options)
+      if @api_client.config.debugging
+        @api_client.config.logger.debug "API called: AccountsApi#do_not_exercise_position\nData: #{data.inspect}\nStatus code: #{status_code}\nHeaders: #{headers}"
+      end
+      return data, status_code, headers
+    end
+
+    # Exercise Account Position
+    # Exercise a long option position (needs trading permission).
+    # @param account_id [String] Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
+    # @param position_id [String] Broker position or contract id from GET positions.
+    # @param idempotency_key [String] 
+    # @param [Hash] opts the optional parameters
+    # @option opts [String] :broker Optional broker id hint; must match account grant if set.
+    # @option opts [String] :x_finatic_environment 
+    # @return [FDXPositionActionResultEnvelope]
+    def exercise_position(account_id, position_id, idempotency_key, opts = {})
+      data, _status_code, _headers = exercise_position_with_http_info(account_id, position_id, idempotency_key, opts)
+      data
+    end
+
+    # Exercise Account Position
+    # Exercise a long option position (needs trading permission).
+    # @param account_id [String] Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
+    # @param position_id [String] Broker position or contract id from GET positions.
+    # @param idempotency_key [String] 
+    # @param [Hash] opts the optional parameters
+    # @option opts [String] :broker Optional broker id hint; must match account grant if set.
+    # @option opts [String] :x_finatic_environment 
+    # @return [Array<(FDXPositionActionResultEnvelope, Integer, Hash)>] FDXPositionActionResultEnvelope data, response status code and response headers
+    def exercise_position_with_http_info(account_id, position_id, idempotency_key, opts = {})
+      if @api_client.config.debugging
+        @api_client.config.logger.debug 'Calling API: AccountsApi.exercise_position ...'
+      end
+      # verify the required parameter 'account_id' is set
+      if @api_client.config.client_side_validation && account_id.nil?
+        fail ArgumentError, "Missing the required parameter 'account_id' when calling AccountsApi.exercise_position"
+      end
+      # verify the required parameter 'position_id' is set
+      if @api_client.config.client_side_validation && position_id.nil?
+        fail ArgumentError, "Missing the required parameter 'position_id' when calling AccountsApi.exercise_position"
+      end
+      # verify the required parameter 'idempotency_key' is set
+      if @api_client.config.client_side_validation && idempotency_key.nil?
+        fail ArgumentError, "Missing the required parameter 'idempotency_key' when calling AccountsApi.exercise_position"
+      end
+      if @api_client.config.client_side_validation && idempotency_key.to_s.length > 255
+        fail ArgumentError, 'invalid value for "idempotency_key" when calling AccountsApi.exercise_position, the character length must be smaller than or equal to 255.'
+      end
+
+      if @api_client.config.client_side_validation && idempotency_key.to_s.length < 1
+        fail ArgumentError, 'invalid value for "idempotency_key" when calling AccountsApi.exercise_position, the character length must be greater than or equal to 1.'
+      end
+
+      # resource path
+      local_var_path = '/api/v1/accounts/{accountId}/positions/{position_id}/exercise'.sub('{' + 'accountId' + '}', CGI.escape(account_id.to_s)).sub('{' + 'position_id' + '}', CGI.escape(position_id.to_s))
+
+      # query parameters
+      query_params = opts[:query_params] || {}
+      query_params[:'broker'] = opts[:'broker'] if !opts[:'broker'].nil?
+
+      # header parameters
+      header_params = opts[:header_params] || {}
+      # HTTP header 'Accept' (if needed)
+      header_params['Accept'] = @api_client.select_header_accept(['application/json']) unless header_params['Accept']
+      header_params[:'Idempotency-Key'] = idempotency_key
+      header_params[:'X-Finatic-Environment'] = opts[:'x_finatic_environment'] if !opts[:'x_finatic_environment'].nil?
+
+      # form parameters
+      form_params = opts[:form_params] || {}
+
+      # http body (model)
+      post_body = opts[:debug_body]
+
+      # return_type
+      return_type = opts[:debug_return_type] || 'FDXPositionActionResultEnvelope'
+
+      # auth_names
+      auth_names = opts[:debug_auth_names] || ['FinaticSession', 'FinaticSessionBearer']
+
+      new_options = opts.merge(
+        :operation => :"AccountsApi.exercise_position",
+        :header_params => header_params,
+        :query_params => query_params,
+        :form_params => form_params,
+        :body => post_body,
+        :auth_names => auth_names,
+        :return_type => return_type
+      )
+
+      data, status_code, headers = @api_client.call_api(:POST, local_var_path, new_options)
+      if @api_client.config.debugging
+        @api_client.config.logger.debug "API called: AccountsApi#exercise_position\nData: #{data.inspect}\nStatus code: #{status_code}\nHeaders: #{headers}"
       end
       return data, status_code, headers
     end
@@ -622,7 +810,7 @@ module FinaticServer
     # Allocation and concentration of every account the session can read.  From the daily snapshots of synced balances and positions (broker values, no market data), per currency with no FX (``totalValueByCurrency``; ``totalValue`` only when one currency is involved; ``cash`` is null when an account reports none, never zero). Breakdowns by asset class (cash and unattributed value included), broker, account and symbol, as shares of total value, plus concentration (largest position, top 5, Herfindahl). Needs the BALANCES and POSITIONS data clusters.
     # @param [Hash] opts the optional parameters
     # @option opts [Date] :as_of Day to report (YYYY-MM-DD, America/New_York). Each account uses its latest snapshot on or before it, at most 7 days old. Defaults to today.
-    # @option opts [String] :account_mode Only live or only paper (demo, practice, simulated) accounts. Live and paper money are never added together; omit to keep the unfiltered behaviour. An account whose broker did not report a mode counts as live.
+    # @option opts [String] :account_mode live, paper (demo, practice, simulated) or all. Omitted means live only; paper money is never mixed into live totals unless you ask for all. Currencies are never added. An account whose broker did not report a mode counts as live.
     # @option opts [String] :base_currency Optional ISO 4217 code (for example USD). Adds &#x60;converted&#x60;: the per-currency totals converted with ECB reference rates, with each rate and its date. The per-currency maps stay as they are. A currency without a rate is marked and the converted total is null.
     # @option opts [String] :x_finatic_environment 
     # @return [AccountAllocationEnvelope]
@@ -635,7 +823,7 @@ module FinaticServer
     # Allocation and concentration of every account the session can read.  From the daily snapshots of synced balances and positions (broker values, no market data), per currency with no FX (&#x60;&#x60;totalValueByCurrency&#x60;&#x60;; &#x60;&#x60;totalValue&#x60;&#x60; only when one currency is involved; &#x60;&#x60;cash&#x60;&#x60; is null when an account reports none, never zero). Breakdowns by asset class (cash and unattributed value included), broker, account and symbol, as shares of total value, plus concentration (largest position, top 5, Herfindahl). Needs the BALANCES and POSITIONS data clusters.
     # @param [Hash] opts the optional parameters
     # @option opts [Date] :as_of Day to report (YYYY-MM-DD, America/New_York). Each account uses its latest snapshot on or before it, at most 7 days old. Defaults to today.
-    # @option opts [String] :account_mode Only live or only paper (demo, practice, simulated) accounts. Live and paper money are never added together; omit to keep the unfiltered behaviour. An account whose broker did not report a mode counts as live.
+    # @option opts [String] :account_mode live, paper (demo, practice, simulated) or all. Omitted means live only; paper money is never mixed into live totals unless you ask for all. Currencies are never added. An account whose broker did not report a mode counts as live.
     # @option opts [String] :base_currency Optional ISO 4217 code (for example USD). Adds &#x60;converted&#x60;: the per-currency totals converted with ECB reference rates, with each rate and its date. The per-currency maps stay as they are. A currency without a rate is marked and the converted total is null.
     # @option opts [String] :x_finatic_environment 
     # @return [Array<(AccountAllocationEnvelope, Integer, Hash)>] AccountAllocationEnvelope data, response status code and response headers
@@ -643,7 +831,7 @@ module FinaticServer
       if @api_client.config.debugging
         @api_client.config.logger.debug 'Calling API: AccountsApi.get_allocation ...'
       end
-      allowable_values = ["live", "paper"]
+      allowable_values = ["live", "paper", "all"]
       if @api_client.config.client_side_validation && opts[:'account_mode'] && !allowable_values.include?(opts[:'account_mode'])
         fail ArgumentError, "invalid value for \"account_mode\", must be one of #{allowable_values}"
       end
@@ -695,7 +883,7 @@ module FinaticServer
     # @param [Hash] opts the optional parameters
     # @option opts [Date] :start_date Realized P&amp;L (FIFO over the stored fills) of trades closed between startDate and endDate (New York days, inclusive; default: all).
     # @option opts [Date] :end_date Realized P&amp;L (FIFO over the stored fills) of trades closed between startDate and endDate (New York days, inclusive; default: all).
-    # @option opts [String] :account_mode Only live or only paper (demo, practice, simulated) accounts. Live and paper money are never added together; omit to keep the unfiltered behaviour. An account whose broker did not report a mode counts as live.
+    # @option opts [String] :account_mode live, paper (demo, practice, simulated) or all. Omitted means live only; paper money is never mixed into live totals unless you ask for all. Currencies are never added. An account whose broker did not report a mode counts as live.
     # @option opts [String] :x_finatic_environment 
     # @return [TradingBehaviorEnvelope]
     def get_behavior_analytics(opts = {})
@@ -707,14 +895,14 @@ module FinaticServer
     # @param [Hash] opts the optional parameters
     # @option opts [Date] :start_date Realized P&amp;L (FIFO over the stored fills) of trades closed between startDate and endDate (New York days, inclusive; default: all).
     # @option opts [Date] :end_date Realized P&amp;L (FIFO over the stored fills) of trades closed between startDate and endDate (New York days, inclusive; default: all).
-    # @option opts [String] :account_mode Only live or only paper (demo, practice, simulated) accounts. Live and paper money are never added together; omit to keep the unfiltered behaviour. An account whose broker did not report a mode counts as live.
+    # @option opts [String] :account_mode live, paper (demo, practice, simulated) or all. Omitted means live only; paper money is never mixed into live totals unless you ask for all. Currencies are never added. An account whose broker did not report a mode counts as live.
     # @option opts [String] :x_finatic_environment 
     # @return [Array<(TradingBehaviorEnvelope, Integer, Hash)>] TradingBehaviorEnvelope data, response status code and response headers
     def get_behavior_analytics_with_http_info(opts = {})
       if @api_client.config.debugging
         @api_client.config.logger.debug 'Calling API: AccountsApi.get_behavior_analytics ...'
       end
-      allowable_values = ["live", "paper"]
+      allowable_values = ["live", "paper", "all"]
       if @api_client.config.client_side_validation && opts[:'account_mode'] && !allowable_values.include?(opts[:'account_mode'])
         fail ArgumentError, "invalid value for \"account_mode\", must be one of #{allowable_values}"
       end
@@ -766,7 +954,7 @@ module FinaticServer
     # @param [Hash] opts the optional parameters
     # @option opts [Date] :as_of Day to report (YYYY-MM-DD, America/New_York). Each account uses its latest snapshot on or before it, at most 7 days old. Defaults to today.
     # @option opts [Integer] :top How many of the largest symbols the top-N share covers (default 5, at most 25). (default to 5)
-    # @option opts [String] :account_mode Only live or only paper (demo, practice, simulated) accounts. Live and paper money are never added together; omit to keep the unfiltered behaviour. An account whose broker did not report a mode counts as live.
+    # @option opts [String] :account_mode live, paper (demo, practice, simulated) or all. Omitted means live only; paper money is never mixed into live totals unless you ask for all. Currencies are never added. An account whose broker did not report a mode counts as live.
     # @option opts [String] :x_finatic_environment 
     # @return [PositionConcentrationEnvelope]
     def get_concentration_analytics(opts = {})
@@ -778,7 +966,7 @@ module FinaticServer
     # @param [Hash] opts the optional parameters
     # @option opts [Date] :as_of Day to report (YYYY-MM-DD, America/New_York). Each account uses its latest snapshot on or before it, at most 7 days old. Defaults to today.
     # @option opts [Integer] :top How many of the largest symbols the top-N share covers (default 5, at most 25). (default to 5)
-    # @option opts [String] :account_mode Only live or only paper (demo, practice, simulated) accounts. Live and paper money are never added together; omit to keep the unfiltered behaviour. An account whose broker did not report a mode counts as live.
+    # @option opts [String] :account_mode live, paper (demo, practice, simulated) or all. Omitted means live only; paper money is never mixed into live totals unless you ask for all. Currencies are never added. An account whose broker did not report a mode counts as live.
     # @option opts [String] :x_finatic_environment 
     # @return [Array<(PositionConcentrationEnvelope, Integer, Hash)>] PositionConcentrationEnvelope data, response status code and response headers
     def get_concentration_analytics_with_http_info(opts = {})
@@ -793,7 +981,7 @@ module FinaticServer
         fail ArgumentError, 'invalid value for "opts[:"top"]" when calling AccountsApi.get_concentration_analytics, must be greater than or equal to 1.'
       end
 
-      allowable_values = ["live", "paper"]
+      allowable_values = ["live", "paper", "all"]
       if @api_client.config.client_side_validation && opts[:'account_mode'] && !allowable_values.include?(opts[:'account_mode'])
         fail ArgumentError, "invalid value for \"account_mode\", must be one of #{allowable_values}"
       end
@@ -994,7 +1182,7 @@ module FinaticServer
     # @param [Hash] opts the optional parameters
     # @option opts [Date] :start_date Realized P&amp;L (FIFO over the stored fills) of trades closed between startDate and endDate (New York days, inclusive; default: all).
     # @option opts [Date] :end_date Realized P&amp;L (FIFO over the stored fills) of trades closed between startDate and endDate (New York days, inclusive; default: all).
-    # @option opts [String] :account_mode Only live or only paper (demo, practice, simulated) accounts. Live and paper money are never added together; omit to keep the unfiltered behaviour. An account whose broker did not report a mode counts as live.
+    # @option opts [String] :account_mode live, paper (demo, practice, simulated) or all. Omitted means live only; paper money is never mixed into live totals unless you ask for all. Currencies are never added. An account whose broker did not report a mode counts as live.
     # @option opts [String] :base_currency Optional ISO 4217 code (for example USD). Adds &#x60;converted&#x60;: the per-currency totals converted with ECB reference rates, with each rate and its date. The per-currency maps stay as they are. A currency without a rate is marked and the converted total is null.
     # @option opts [String] :x_finatic_environment 
     # @return [AccountRealizedPnlEnvelope]
@@ -1008,7 +1196,7 @@ module FinaticServer
     # @param [Hash] opts the optional parameters
     # @option opts [Date] :start_date Realized P&amp;L (FIFO over the stored fills) of trades closed between startDate and endDate (New York days, inclusive; default: all).
     # @option opts [Date] :end_date Realized P&amp;L (FIFO over the stored fills) of trades closed between startDate and endDate (New York days, inclusive; default: all).
-    # @option opts [String] :account_mode Only live or only paper (demo, practice, simulated) accounts. Live and paper money are never added together; omit to keep the unfiltered behaviour. An account whose broker did not report a mode counts as live.
+    # @option opts [String] :account_mode live, paper (demo, practice, simulated) or all. Omitted means live only; paper money is never mixed into live totals unless you ask for all. Currencies are never added. An account whose broker did not report a mode counts as live.
     # @option opts [String] :base_currency Optional ISO 4217 code (for example USD). Adds &#x60;converted&#x60;: the per-currency totals converted with ECB reference rates, with each rate and its date. The per-currency maps stay as they are. A currency without a rate is marked and the converted total is null.
     # @option opts [String] :x_finatic_environment 
     # @return [Array<(AccountRealizedPnlEnvelope, Integer, Hash)>] AccountRealizedPnlEnvelope data, response status code and response headers
@@ -1016,7 +1204,7 @@ module FinaticServer
       if @api_client.config.debugging
         @api_client.config.logger.debug 'Calling API: AccountsApi.get_realized_pnl ...'
       end
-      allowable_values = ["live", "paper"]
+      allowable_values = ["live", "paper", "all"]
       if @api_client.config.client_side_validation && opts[:'account_mode'] && !allowable_values.include?(opts[:'account_mode'])
         fail ArgumentError, "invalid value for \"account_mode\", must be one of #{allowable_values}"
       end
@@ -1070,7 +1258,7 @@ module FinaticServer
     # @option opts [Date] :start_date First day of the series (YYYY-MM-DD, America/New_York), inclusive. Defaults to the first snapshot. Returns always use all stored history.
     # @option opts [Date] :end_date Last day of the series (YYYY-MM-DD, America/New_York), inclusive. Defaults to the latest snapshot.
     # @option opts [String] :risk_free_rate Annual risk-free rate as a fraction (0.04 &#x3D; 4%) for Sharpe and Sortino. Defaults to the platform&#39;s configured constant (see riskFreeRate.source in the response).
-    # @option opts [String] :account_mode Only live or only paper (demo, practice, simulated) accounts. Live and paper money are never added together; omit to keep the unfiltered behaviour. An account whose broker did not report a mode counts as live.
+    # @option opts [String] :account_mode live, paper (demo, practice, simulated) or all. Omitted means live only; paper money is never mixed into live totals unless you ask for all. Currencies are never added. An account whose broker did not report a mode counts as live.
     # @option opts [String] :x_finatic_environment 
     # @return [RiskAdjustedReturnsEnvelope]
     def get_risk_adjusted_analytics(opts = {})
@@ -1083,7 +1271,7 @@ module FinaticServer
     # @option opts [Date] :start_date First day of the series (YYYY-MM-DD, America/New_York), inclusive. Defaults to the first snapshot. Returns always use all stored history.
     # @option opts [Date] :end_date Last day of the series (YYYY-MM-DD, America/New_York), inclusive. Defaults to the latest snapshot.
     # @option opts [String] :risk_free_rate Annual risk-free rate as a fraction (0.04 &#x3D; 4%) for Sharpe and Sortino. Defaults to the platform&#39;s configured constant (see riskFreeRate.source in the response).
-    # @option opts [String] :account_mode Only live or only paper (demo, practice, simulated) accounts. Live and paper money are never added together; omit to keep the unfiltered behaviour. An account whose broker did not report a mode counts as live.
+    # @option opts [String] :account_mode live, paper (demo, practice, simulated) or all. Omitted means live only; paper money is never mixed into live totals unless you ask for all. Currencies are never added. An account whose broker did not report a mode counts as live.
     # @option opts [String] :x_finatic_environment 
     # @return [Array<(RiskAdjustedReturnsEnvelope, Integer, Hash)>] RiskAdjustedReturnsEnvelope data, response status code and response headers
     def get_risk_adjusted_analytics_with_http_info(opts = {})
@@ -1098,7 +1286,7 @@ module FinaticServer
         fail ArgumentError, 'invalid value for "opts[:"risk_free_rate"]" when calling AccountsApi.get_risk_adjusted_analytics, must be greater than or equal to 0.'
       end
 
-      allowable_values = ["live", "paper"]
+      allowable_values = ["live", "paper", "all"]
       if @api_client.config.client_side_validation && opts[:'account_mode'] && !allowable_values.include?(opts[:'account_mode'])
         fail ArgumentError, "invalid value for \"account_mode\", must be one of #{allowable_values}"
       end
@@ -1219,7 +1407,7 @@ module FinaticServer
     # @option opts [Date] :start_date First day of the series (YYYY-MM-DD, America/New_York), inclusive. Defaults to the first snapshot. Returns always use all stored history.
     # @option opts [Date] :end_date Last day of the series (YYYY-MM-DD, America/New_York), inclusive. Defaults to the latest snapshot.
     # @option opts [String] :group_by Add one rollup per account or per end user (latest value, returns and risk over each group&#39;s own history) under each currency&#39;s groups.
-    # @option opts [String] :account_mode Only live or only paper (demo, practice, simulated) accounts. Live and paper money are never added together; omit to keep the unfiltered behaviour. An account whose broker did not report a mode counts as live.
+    # @option opts [String] :account_mode live, paper (demo, practice, simulated) or all. Omitted means live only; paper money is never mixed into live totals unless you ask for all. Currencies are never added. An account whose broker did not report a mode counts as live.
     # @option opts [String] :base_currency Optional ISO 4217 code (for example USD). Adds &#x60;converted&#x60;: the per-currency totals converted with ECB reference rates, with each rate and its date. The per-currency maps stay as they are. A currency without a rate is marked and the converted total is null.
     # @option opts [String] :x_finatic_environment 
     # @return [AccountValueHistoryEnvelope]
@@ -1234,7 +1422,7 @@ module FinaticServer
     # @option opts [Date] :start_date First day of the series (YYYY-MM-DD, America/New_York), inclusive. Defaults to the first snapshot. Returns always use all stored history.
     # @option opts [Date] :end_date Last day of the series (YYYY-MM-DD, America/New_York), inclusive. Defaults to the latest snapshot.
     # @option opts [String] :group_by Add one rollup per account or per end user (latest value, returns and risk over each group&#39;s own history) under each currency&#39;s groups.
-    # @option opts [String] :account_mode Only live or only paper (demo, practice, simulated) accounts. Live and paper money are never added together; omit to keep the unfiltered behaviour. An account whose broker did not report a mode counts as live.
+    # @option opts [String] :account_mode live, paper (demo, practice, simulated) or all. Omitted means live only; paper money is never mixed into live totals unless you ask for all. Currencies are never added. An account whose broker did not report a mode counts as live.
     # @option opts [String] :base_currency Optional ISO 4217 code (for example USD). Adds &#x60;converted&#x60;: the per-currency totals converted with ECB reference rates, with each rate and its date. The per-currency maps stay as they are. A currency without a rate is marked and the converted total is null.
     # @option opts [String] :x_finatic_environment 
     # @return [Array<(AccountValueHistoryEnvelope, Integer, Hash)>] AccountValueHistoryEnvelope data, response status code and response headers
@@ -1246,7 +1434,7 @@ module FinaticServer
       if @api_client.config.client_side_validation && opts[:'group_by'] && !allowable_values.include?(opts[:'group_by'])
         fail ArgumentError, "invalid value for \"group_by\", must be one of #{allowable_values}"
       end
-      allowable_values = ["live", "paper"]
+      allowable_values = ["live", "paper", "all"]
       if @api_client.config.client_side_validation && opts[:'account_mode'] && !allowable_values.include?(opts[:'account_mode'])
         fail ArgumentError, "invalid value for \"account_mode\", must be one of #{allowable_values}"
       end
@@ -2207,6 +2395,14 @@ module FinaticServer
       if @api_client.config.client_side_validation && idempotency_key.nil?
         fail ArgumentError, "Missing the required parameter 'idempotency_key' when calling AccountsApi.modify_order"
       end
+      if @api_client.config.client_side_validation && idempotency_key.to_s.length > 255
+        fail ArgumentError, 'invalid value for "idempotency_key" when calling AccountsApi.modify_order, the character length must be smaller than or equal to 255.'
+      end
+
+      if @api_client.config.client_side_validation && idempotency_key.to_s.length < 1
+        fail ArgumentError, 'invalid value for "idempotency_key" when calling AccountsApi.modify_order, the character length must be greater than or equal to 1.'
+      end
+
       # verify the required parameter 'account_order_command_request' is set
       if @api_client.config.client_side_validation && account_order_command_request.nil?
         fail ArgumentError, "Missing the required parameter 'account_order_command_request' when calling AccountsApi.modify_order"
@@ -2291,6 +2487,14 @@ module FinaticServer
       if @api_client.config.client_side_validation && idempotency_key.nil?
         fail ArgumentError, "Missing the required parameter 'idempotency_key' when calling AccountsApi.place_order"
       end
+      if @api_client.config.client_side_validation && idempotency_key.to_s.length > 255
+        fail ArgumentError, 'invalid value for "idempotency_key" when calling AccountsApi.place_order, the character length must be smaller than or equal to 255.'
+      end
+
+      if @api_client.config.client_side_validation && idempotency_key.to_s.length < 1
+        fail ArgumentError, 'invalid value for "idempotency_key" when calling AccountsApi.place_order, the character length must be greater than or equal to 1.'
+      end
+
       # verify the required parameter 'account_order_command_request' is set
       if @api_client.config.client_side_validation && account_order_command_request.nil?
         fail ArgumentError, "Missing the required parameter 'account_order_command_request' when calling AccountsApi.place_order"

@@ -30,6 +30,9 @@ module FinaticServer
     # Whether orders can be placed through this integration.
     attr_accessor :place_order
 
+    # Whether position actions (exercise, do not exercise an option position) can be sent; these are not orders.
+    attr_accessor :position_actions
+
     # Capabilities keyed by canonical resource.
     attr_accessor :resources
 
@@ -47,6 +50,7 @@ module FinaticServer
         :'modify_order' => :'modifyOrder',
         :'order_execution' => :'orderExecution',
         :'place_order' => :'placeOrder',
+        :'position_actions' => :'positionActions',
         :'resources' => :'resources',
         :'streaming' => :'streaming',
         :'trading' => :'trading'
@@ -71,6 +75,7 @@ module FinaticServer
         :'modify_order' => :'PublicFeatureCapability',
         :'order_execution' => :'PublicOrderExecutionCapability',
         :'place_order' => :'PublicFeatureCapability',
+        :'position_actions' => :'PublicFeatureCapability',
         :'resources' => :'Hash<String, PublicResourceCapability>',
         :'streaming' => :'PublicFeatureCapability',
         :'trading' => :'Hash<String, PublicTradeCapability>'
@@ -129,6 +134,12 @@ module FinaticServer
         self.place_order = nil
       end
 
+      if attributes.key?(:'position_actions')
+        self.position_actions = attributes[:'position_actions']
+      else
+        self.position_actions = nil
+      end
+
       if attributes.key?(:'resources')
         if (value = attributes[:'resources']).is_a?(Hash)
           self.resources = value
@@ -177,6 +188,10 @@ module FinaticServer
         invalid_properties.push('invalid value for "place_order", place_order cannot be nil.')
       end
 
+      if @position_actions.nil?
+        invalid_properties.push('invalid value for "position_actions", position_actions cannot be nil.')
+      end
+
       if @resources.nil?
         invalid_properties.push('invalid value for "resources", resources cannot be nil.')
       end
@@ -209,6 +224,7 @@ module FinaticServer
       return false if @modify_order.nil?
       return false if @order_execution.nil?
       return false if @place_order.nil?
+      return false if @position_actions.nil?
       return false if @resources.nil?
       return false if @resources.length > 5
       return false if @resources.length < 5
@@ -268,6 +284,16 @@ module FinaticServer
     end
 
     # Custom attribute writer method with validation
+    # @param [Object] position_actions Value to be assigned
+    def position_actions=(position_actions)
+      if position_actions.nil?
+        fail ArgumentError, 'position_actions cannot be nil'
+      end
+
+      @position_actions = position_actions
+    end
+
+    # Custom attribute writer method with validation
     # @param [Object] resources Value to be assigned
     def resources=(resources)
       if resources.nil?
@@ -315,6 +341,7 @@ module FinaticServer
           modify_order == o.modify_order &&
           order_execution == o.order_execution &&
           place_order == o.place_order &&
+          position_actions == o.position_actions &&
           resources == o.resources &&
           streaming == o.streaming &&
           trading == o.trading
@@ -329,7 +356,7 @@ module FinaticServer
     # Calculates hash code according to all attributes.
     # @return [Integer] Hash code
     def hash
-      [account_risk_status, cancel_order, modify_order, order_execution, place_order, resources, streaming, trading].hash
+      [account_risk_status, cancel_order, modify_order, order_execution, place_order, position_actions, resources, streaming, trading].hash
     end
 
     # Builds the object from hash
