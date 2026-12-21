@@ -329,12 +329,10 @@ RSpec.describe 'conformance vectors' do
         expect(cursors).to eq(expect_['fetch_cursors'])
         if expect_.key?('error_code')
           expect(failure).to be_a(FinaticServer::FinaticAPIError)
-          expect(failure).not_to be_a(FinaticServer::PaginationError)
           expect(failure.code).to eq(expect_['error_code'])
-        elsif failure
-          # The vector says "stop"; this SDK refuses to end silently on a page it cannot trust (a
-          # truncated listing must not look complete), so it raises PaginationError instead.
-          expect(failure).to be_a(FinaticServer::PaginationError)
+          expect(failure).to be_a(FinaticServer::PaginationError) if expect_['error_code'] == 'PAGINATION_STALLED'
+        else
+          expect(failure).to be_nil
         end
       end
     end
