@@ -92,6 +92,15 @@ RSpec.describe FinaticServer::Realtime::Client do
     expect(got).to eq([6, 7])
   end
 
+  it 'keeps event decimals exact instead of rounding them to a float' do
+    got = []
+    rt.subscribe { |m| got << m.event }
+    ready(sockets.last)
+    sockets.last.push('{"type":"event","sequence":6,"subscriptionId":"s1","event":{"eventId":"e1","quantity":0.1234567890123456789012,"count":3}}')
+    expect(got.first['quantity']).to eq(BigDecimal('0.1234567890123456789012'))
+    expect(got.first['count']).to eq(3)
+  end
+
   it 'runs the event handler outside the client lock' do
     held = nil
     rt.subscribe { held = rt.instance_variable_get(:@lock).mon_owned? }

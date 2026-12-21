@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 # Hand-written (not generated).
 
+require 'bigdecimal'
+require 'finatic_server/decimal_fields'
 require 'uri'
 
 module FinaticServer
@@ -241,9 +243,66 @@ module FinaticServer
     def order_command(order, broker)
       raise ArgumentError, 'order must be a Hash of broker order fields' unless order.is_a?(Hash)
 
-      attrs = { order: normalize_asset_type(order.transform_keys(&:to_s)) }
+      attrs = { order: exact_decimal_fields(normalize_asset_type(order.transform_keys(&:to_s))) }
       attrs[:broker] = broker if broker
       AccountOrderCommandRequest.new(attrs)
+    end
+
+    # A decimal amount written as a bare JSON number token (the order schema types amounts as numbers): the JSON
+    # generator calls #to_json, which returns the digits unquoted. Never a Float, never a quoted string.
+    class RawNumber
+      attr_reader :digits
+
+      def initialize(digits)
+        @digits = digits
+      end
+
+      def to_json(*)
+        digits
+      end
+
+      def to_s
+        digits
+      end
+
+      def ==(other)
+        other.is_a?(RawNumber) && other.digits == digits
+      end
+    end
+
+    DECIMAL_FIELD_KEYS = DECIMAL_FIELDS.map { |name| name.delete('_').downcase }.to_h { |name| [name, true] }.freeze
+    DECIMAL_TEXT = /\A-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?\z/
+    private_constant :DECIMAL_FIELD_KEYS, :DECIMAL_TEXT
+
+    # Order inputs take a decimal string, an Integer, a BigDecimal or, for compatibility, a Float (COV15-04). Amounts
+    # go out as exact JSON number literals. A BigDecimal is written as its plain digits (never "0.1e1"); a Float as its
+    # shortest round-trip digits in plain notation ("0.1", "187.25", "0.0000001", never the binary expansion). Every
+    # Float in the order is converted, nested legs included. A String under a decimal field name (the shared list,
+    # FinaticServer::DECIMAL_FIELDS) that is a plain decimal keeps its digits and is written as a number. NaN and
+    # Infinity raise ArgumentError.
+    def exact_decimal_fields(value, field = nil)
+      case value
+      when Hash then value.each_with_object({}) { |(key, inner), out| out[key] = exact_decimal_fields(inner, key.to_s) }
+      when Array then value.map { |inner| exact_decimal_fields(inner, field) }
+      when BigDecimal then RawNumber.new(plain_decimal(value))
+      when Float
+        raise ArgumentError, "#{field || 'order value'} is not a finite decimal amount" unless value.finite?
+
+        RawNumber.new(plain_decimal(BigDecimal(value.to_s)))
+      when String
+        decimal_field?(field) && DECIMAL_TEXT.match?(value.strip) ? RawNumber.new(plain_decimal(BigDecimal(value.strip))) : value
+      else value
+      end
+    end
+
+    def decimal_field?(field)
+      !field.nil? && DECIMAL_FIELD_KEYS.key?(field.to_s.delete('_').downcase)
+    end
+
+    def plain_decimal(decimal)
+      text = decimal.to_s('F')
+      text = text.sub(/\.0\z/, '') # 5.0 -> 5
+      text == '-0' ? '0' : text
     end
 
     # Canonical and uppercase read-model asset types mapped to the order wire

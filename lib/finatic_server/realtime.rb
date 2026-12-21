@@ -10,6 +10,7 @@
 # connection reports a RealtimeError with code 'no_websocket'. Any socket can be
 # injected with socket_factory:.
 
+require 'bigdecimal'
 require 'json'
 require 'monitor'
 require 'openssl'
@@ -405,7 +406,8 @@ module FinaticServer
 
       def handle_message(data)
         frame = begin
-          JSON.parse(data.to_s)
+          # Decimals stay exact (BigDecimal), like webhooks: a quantity with many digits must not round.
+          JSON.parse(data.to_s, decimal_class: BigDecimal)
         rescue JSON::ParserError
           nil
         end
