@@ -293,4 +293,48 @@ RSpec.describe 'conformance vectors' do
       end
     end
   end
+
+  describe 'pagination' do
+    page_struct = Struct.new(:error, :trace_id, :success)
+    success_struct = Struct.new(:data, :meta)
+
+    conformance('pagination.json')['cases'].each do |kase|
+      it kase['name'] do
+        pages = kase['pages']
+        expect_ = kase['expect']
+        cursors = []
+        fetched = 0
+        walk = FinaticServer::Pagination.paginate(mode: kase['mode'].to_sym) do |opts|
+          cursors << (opts[:page_token] || opts[:offset]) # an absent or zero offset counts as none
+          raise "fetched past the vector's last page" if fetched >= pages.size
+
+          page = pages[fetched]
+          fetched += 1
+          if page['error']
+            page_struct.new(page['error'], nil, nil)
+          else
+            page_struct.new(nil, nil, success_struct.new(page['rows'] || [], page['meta']))
+          end
+        end
+
+        rows = []
+        failure = nil
+        begin
+          walk.each { |row| rows << row }
+        rescue FinaticServer::FinaticAPIError => e
+          failure = e
+        end
+
+        expect(rows).to eq(expect_['rows'])
+        expect(cursors).to eq(expect_['fetch_cursors'])
+        if expect_.key?('error_code')
+          expect(failure).to be_a(FinaticServer::FinaticAPIError)
+          expect(failure.code).to eq(expect_['error_code'])
+          expect(failure).to be_a(FinaticServer::PaginationError) if expect_['error_code'] == 'PAGINATION_STALLED'
+        else
+          expect(failure).to be_nil
+        end
+      end
+    end
+  end
 end

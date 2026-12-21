@@ -5,7 +5,14 @@ module FinaticServer
   # Raised while paginating when meta.has_more is true but the next cursor is
   # missing, empty, repeats an earlier page or does not advance: stopping
   # there would return a truncated list that looks complete.
-  class PaginationError < FinaticAPIError; end
+  # Its +code+ is PAGINATION_STALLED (shared by every Finatic SDK).
+  class PaginationError < FinaticAPIError
+    CODE = 'PAGINATION_STALLED'
+
+    def initialize(message = nil, **opts)
+      super(message, **{ code: CODE }.merge(opts))
+    end
+  end
 
   # Generic auto-pagination over any generated list call.
   module Pagination
