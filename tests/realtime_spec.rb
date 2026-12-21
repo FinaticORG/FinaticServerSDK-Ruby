@@ -26,18 +26,22 @@ RSpec.describe FinaticServer::Realtime::Client do
   end
 
   class FakeSocket
-    attr_reader :sent, :closed_with
+    attr_reader :sent, :auth, :closed_with
 
     def initialize(url, on_message, on_close)
       @url = url
       @on_message = on_message
       @on_close = on_close
       @sent = []
+      @auth = []
     end
 
     attr_reader :url
 
-    def send_text(text) = @sent << JSON.parse(text)
+    def send_text(text)
+      frame = JSON.parse(text)
+      frame['type'] == 'auth' ? @auth << frame : @sent << frame
+    end
     def close(code = 1000) = @closed_with = code
     def push(frame) = @on_message.call(frame.is_a?(String) ? frame : JSON.generate(frame))
     def drop(code) = @on_close.call(code)
@@ -70,7 +74,8 @@ RSpec.describe FinaticServer::Realtime::Client do
     got = []
     rt.subscribe(events: ['order.created'], accounts: ['a1']) { |m| got << m }
     sock = sockets.last
-    expect(sock.url).to eq('wss://rt.test/ws?ticket=t1')
+    expect(sock.url).to eq('wss://rt.test/ws')
+    expect(sock.auth).to eq([{ 'type' => 'auth', 'ticket' => 't1' }])
     expect(rt.status).to eq(:connecting)
     ready(sock)
     expect(rt.status).to eq(:open)
@@ -140,7 +145,8 @@ RSpec.describe FinaticServer::Realtime::Client do
     expect(timer[1]).to eq(0.25) # 0.5 * 500ms ceiling
     scheduler.fire_last(:after)
     expect(tickets.size).to eq(2)
-    expect(sockets.last.url).to end_with('ticket=t2')
+    expect(sockets.last.url).not_to include('ticket')
+    expect(sockets.last.auth.first['ticket']).to eq('t2')
     ready(sockets.last)
     expect(sockets.last.sent.map { |f| f['type'] }).to eq(%w[subscribe resume])
     expect(sockets.last.sent.last['fromSequence']).to eq(9)
@@ -245,14 +251,16 @@ RSpec.describe FinaticServer::Realtime::Client do
     end
     made = client.realtime(socket_factory: factory, scheduler: scheduler)
     made.subscribe { |_| }
-    expect(sockets.last.url).to eq('wss://rt.test/ws?ticket=tk')
+    expect(sockets.last.url).to eq('wss://rt.test/ws')
+    expect(sockets.last.auth.first['ticket']).to eq('tk')
   end
 
-  it 'percent-encodes everything outside the unreserved set in the ticket' do
+  it 'sends the ticket verbatim in the first auth message and never in the URL' do
     raw = { ticket: "a b+c&d#e?f=g*h/i~j-k_l.m\u00e9", url: 'wss://rt.test/ws?x=1' }
     custom = described_class.new(ticket_provider: -> { raw }, socket_factory: factory, scheduler: scheduler)
     custom.subscribe { |_| }
-    expect(sockets.last.url).to eq('wss://rt.test/ws?x=1&ticket=a%20b%2Bc%26d%23e%3Ff%3Dg%2Ah%2Fi~j-k_l.m%C3%A9')
+    expect(sockets.last.url).to eq('wss://rt.test/ws?x=1')
+    expect(sockets.last.auth.first['ticket']).to eq(raw[:ticket])
   end
 
   it 'ignores malformed event and resume_gap frames whole' do

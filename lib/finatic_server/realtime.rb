@@ -331,21 +331,17 @@ module FinaticServer
         end
         begin
           ticket = @ticket_provider.call
-          base = ticket[:url].to_s
-          url = "#{base}#{base.include?('?') ? '&' : '?'}ticket=#{percent_encode(ticket[:ticket].to_s)}"
+          # The ticket goes in the first message, never in the URL (proxy and access logs).
+          url = ticket[:url].to_s
+          ticket_value = ticket[:ticket].to_s
         rescue StandardError => e
           @lock.synchronize { handle_ticket_failure(e) if generation == @generation }
           return
         end
-        @lock.synchronize { open_socket(url) if generation == @generation }
+        @lock.synchronize { open_socket(url, ticket_value) if generation == @generation }
       end
 
-      # Everything except the unreserved characters (RFC 3986), UTF-8; never '+' for a space.
-      def percent_encode(text)
-        text.b.gsub(/[^A-Za-z0-9\-._~]/n) { |c| format('%%%02X', c.ord) }
-      end
-
-      def open_socket(url)
+      def open_socket(url, ticket_value)
         factory = @socket_factory ||= DefaultSocket.factory
         generation = @generation
         # Callbacks from a socket that was already dropped are ignored.
@@ -353,6 +349,7 @@ module FinaticServer
         @socket = factory.call(url,
                                ->(data) { handle_message(data) if current.call },
                                ->(code) { handle_close(code) if current.call })
+        authenticate(ticket_value)
       rescue RealtimeError => e
         fail_with(e)
       rescue StandardError => e
@@ -515,6 +512,19 @@ module FinaticServer
         frame[:eventTypes] = sub[:events] if sub[:events]
         frame[:accountIds] = sub[:accounts] if sub[:accounts]
         send_frame(frame)
+      end
+
+      # First frame on a new socket. A failed send reconnects with a fresh ticket.
+      def authenticate(ticket_value)
+        @socket.send_text(JSON.generate(type: 'auth', ticket: ticket_value))
+      rescue StandardError
+        begin
+          @socket&.close
+        rescue StandardError
+          nil
+        end
+        @socket = nil
+        schedule_reconnect(false)
       end
 
       # Every client frame goes through one in-order queue, paced to the server's per-second limit
