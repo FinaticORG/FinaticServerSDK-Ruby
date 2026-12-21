@@ -246,6 +246,16 @@ tell which SDK versions are in use. It carries no user data.
 | `tests/` | RSpec suite and the shared webhook fixtures |
 | `scripts/` | `generate.sh`, `tooling.sh` (shared sdk-tooling: curate, drift, pull, version, changelog) |
 
+## Hand-written vs generated files
+
+| Kind | Files |
+|------|-------|
+| Hand-written (edit these) | `lib/finatic_server/`: `client`, `sdk`, `sdk_info`, `retry_middleware`, `pagination`, `portal`, `realtime`, `webhooks`, `webhook_event_types`, `errors`, `redaction`, `decimal_fields`; plus `lib/finatic_server.rb` and `version.rb` (hand-maintained entry points) |
+| Generated from the FinaticAPI OpenAPI contract (do not edit; regenerate with `scripts/generate.sh`) | `lib/finatic_server/{api,models}/**`, `api_client.rb`, `api_error.rb`, `api_model_base.rb`, `configuration.rb` |
+| Pinned spec | `spec/` (artifact, provenance, curated server spec) |
+
+`.gitattributes` marks the generated paths `linguist-generated`, so GitHub collapses them in diffs and leaves them out of language statistics. Keep it in step with this table when generated paths change.
+
 ## Common commands
 
 | Task | Command |
