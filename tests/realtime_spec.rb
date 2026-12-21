@@ -67,12 +67,12 @@ RSpec.describe FinaticServer::Realtime::Client do
 
   before { rt.on_status_change { |s, e| statuses << [s, e&.code] } }
 
-  def event(id) = { 'eventId' => id, 'eventType' => 'account.orders.updated' }
+  def event(id) = { 'eventId' => id, 'eventType' => 'order.created' }
   def ready(sock, extra = {}) = sock.push({ type: 'ready', latestSequence: 5, heartbeatSeconds: 10 }.merge(extra))
 
   it 'fetches a ticket, connects with it, subscribes on ready and delivers events' do
     got = []
-    rt.subscribe(events: ['account.orders.updated'], accounts: ['a1']) { |m| got << m }
+    rt.subscribe(events: ['order.created'], accounts: ['a1']) { |m| got << m }
     sock = sockets.last
     expect(sock.url).to eq('wss://rt.test/ws')
     expect(sock.auth).to eq([{ 'type' => 'auth', 'ticket' => 't1' }])
@@ -80,7 +80,7 @@ RSpec.describe FinaticServer::Realtime::Client do
     ready(sock)
     expect(rt.status).to eq(:open)
     expect(sock.sent.first).to eq('type' => 'subscribe', 'requestId' => 's1', 'subscriptionId' => 's1',
-                                  'eventTypes' => ['account.orders.updated'], 'accountIds' => ['a1'])
+                                  'eventTypes' => ['order.created'], 'accountIds' => ['a1'])
     expect(scheduler.live(:every).last[1]).to eq(10)
     sock.push(type: 'event', sequence: 6, subscriptionId: 's1', event: event('e1'))
     sock.push(type: 'event', sequence: 7, subscriptionId: 's1', event: event('e1'))
