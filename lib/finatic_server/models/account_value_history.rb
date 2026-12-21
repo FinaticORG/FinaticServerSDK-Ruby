@@ -16,6 +16,8 @@ require 'time'
 module FinaticServer
   # Account value over time, per currency.
   class AccountValueHistory < ApiModelBase
+    attr_accessor :converted
+
     attr_accessor :coverage_start
 
     # One entry per currency; totals are never converted.
@@ -62,6 +64,7 @@ module FinaticServer
     # Attribute mapping from ruby-style variable name to JSON key.
     def self.attribute_map
       {
+        :'converted' => :'converted',
         :'coverage_start' => :'coverageStart',
         :'currencies' => :'currencies',
         :'end_date' => :'endDate',
@@ -87,11 +90,12 @@ module FinaticServer
     # Attribute type mapping.
     def self.openapi_types
       {
+        :'converted' => :'ConvertedTotal',
         :'coverage_start' => :'Date',
         :'currencies' => :'Array<CurrencyValueHistory>',
         :'end_date' => :'Date',
         :'group_by' => :'String',
-        :'latest_value' => :'Float',
+        :'latest_value' => :'String',
         :'latest_value_by_currency' => :'Hash<String, TotalvaluebycurrencyValue>',
         :'scope' => :'String',
         :'start_date' => :'Date',
@@ -102,6 +106,7 @@ module FinaticServer
     # List of attributes with nullable: true
     def self.openapi_nullable
       Set.new([
+        :'converted',
         :'coverage_start',
         :'end_date',
         :'group_by',
@@ -126,6 +131,10 @@ module FinaticServer
         end
         h[k.to_sym] = v
       }
+
+      if attributes.key?(:'converted')
+        self.converted = attributes[:'converted']
+      end
 
       if attributes.key?(:'coverage_start')
         self.coverage_start = attributes[:'coverage_start']
@@ -242,6 +251,7 @@ module FinaticServer
     def ==(o)
       return true if self.equal?(o)
       self.class == o.class &&
+          converted == o.converted &&
           coverage_start == o.coverage_start &&
           currencies == o.currencies &&
           end_date == o.end_date &&
@@ -262,7 +272,7 @@ module FinaticServer
     # Calculates hash code according to all attributes.
     # @return [Integer] Hash code
     def hash
-      [coverage_start, currencies, end_date, group_by, latest_value, latest_value_by_currency, scope, start_date, total_currency].hash
+      [converted, coverage_start, currencies, end_date, group_by, latest_value, latest_value_by_currency, scope, start_date, total_currency].hash
     end
 
     # Builds the object from hash

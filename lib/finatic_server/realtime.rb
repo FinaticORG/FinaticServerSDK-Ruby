@@ -10,6 +10,7 @@
 # connection reports a RealtimeError with code 'no_websocket'. Any socket can be
 # injected with socket_factory:.
 
+require 'bigdecimal'
 require 'json'
 require 'monitor'
 require 'openssl'
@@ -24,6 +25,9 @@ module FinaticServer
     BACKOFF_BASE = 0.5
     BACKOFF_MAX = 30.0
     DEDUPE_CAPACITY = 1000
+    DEFAULT_MESSAGES_PER_SECOND = 10
+    SEND_WINDOW = 1.0
+    SEND_MARGIN = 0.05
     FATAL_TICKET_STATUSES = [400, 401, 403, 404, 422].freeze
     STATUSES = %i[idle connecting open reconnecting closed error].freeze
 
@@ -134,7 +138,7 @@ module FinaticServer
         ssl = OpenSSL::SSL::SSLSocket.new(tcp, OpenSSL::SSL::SSLContext.new.tap { |c| c.set_params })
         ssl.hostname = uri.host
         ssl.sync_close = true
-        ssl.connect
+        Timeout.timeout(CONNECT_TIMEOUT) { ssl.connect }
         ssl
       rescue StandardError
         tcp&.close
@@ -225,6 +229,10 @@ module FinaticServer
         @pending_pings = 0
         @reconnect_timer = nil
         @ping_timer = nil
+        @send_queue = []
+        @send_times = []
+        @send_limit = DEFAULT_MESSAGES_PER_SECOND
+        @send_timer = nil
       end
 
       # Subscribe to events for the session's end user. events (event type
@@ -297,6 +305,7 @@ module FinaticServer
       def drop_socket
         socket = @socket
         @socket = nil
+        reset_pacing
         return unless socket
 
         begin
@@ -322,16 +331,17 @@ module FinaticServer
         end
         begin
           ticket = @ticket_provider.call
-          base = ticket[:url].to_s
-          url = "#{base}#{base.include?('?') ? '&' : '?'}ticket=#{URI.encode_www_form_component(ticket[:ticket].to_s)}"
+          # The ticket goes in the first message, never in the URL (proxy and access logs).
+          url = ticket[:url].to_s
+          ticket_value = ticket[:ticket].to_s
         rescue StandardError => e
           @lock.synchronize { handle_ticket_failure(e) if generation == @generation }
           return
         end
-        @lock.synchronize { open_socket(url) if generation == @generation }
+        @lock.synchronize { open_socket(url, ticket_value) if generation == @generation }
       end
 
-      def open_socket(url)
+      def open_socket(url, ticket_value)
         factory = @socket_factory ||= DefaultSocket.factory
         generation = @generation
         # Callbacks from a socket that was already dropped are ignored.
@@ -339,6 +349,7 @@ module FinaticServer
         @socket = factory.call(url,
                                ->(data) { handle_message(data) if current.call },
                                ->(code) { handle_close(code) if current.call })
+        authenticate(ticket_value)
       rescue RealtimeError => e
         fail_with(e)
       rescue StandardError => e
@@ -359,6 +370,7 @@ module FinaticServer
           @socket = nil
           @ready = false
           stop_ping
+          reset_pacing
           case code
           when 4400, 4403
             fail_with(RealtimeError.new(code == 4403 ? 'No granted account left; run Finatic Connect again' : 'Realtime connection closed for a malformed message', code))
@@ -391,13 +403,17 @@ module FinaticServer
 
       def handle_message(data)
         frame = begin
-          JSON.parse(data.to_s)
+          # Decimals stay exact (BigDecimal), like webhooks: a quantity with many digits must not round.
+          JSON.parse(data.to_s, decimal_class: BigDecimal)
         rescue JSON::ParserError
           nil
         end
         return unless frame.is_a?(Hash)
 
-        @lock.synchronize do
+        # The event handler runs after the lock is released, so a slow handler
+        # never stalls pings, subscribe or close (COV15-11). Messages arrive on
+        # one reader thread, so handlers still run in order.
+        deliver = @lock.synchronize do
           case frame['type']
           when 'ready' then handle_ready(frame)
           when 'event' then handle_event(frame)
@@ -406,38 +422,48 @@ module FinaticServer
           when 'error' then handle_server_error(frame)
           end
         end
+        deliver.call if deliver.is_a?(Proc)
       end
 
       def handle_ready(frame)
         @ready = true
         @attempt = 0
+        limit = frame.dig('limits', 'maxMessagesPerSecond') if frame['limits'].is_a?(Hash)
+        @send_limit = limit.is_a?(Integer) && limit.positive? ? limit : DEFAULT_MESSAGES_PER_SECOND
         @subscriptions.each_value { |sub| send_subscribe(sub) }
         if @last_sequence.nil?
           @last_sequence = frame['latestSequence'].is_a?(Numeric) ? frame['latestSequence'] : 0
         else
           send_frame(type: 'resume', fromSequence: @last_sequence)
         end
-        seconds = frame['heartbeatSeconds'].is_a?(Numeric) ? frame['heartbeatSeconds'] : @heartbeat_seconds
+        seconds = frame['heartbeatSeconds'].is_a?(Numeric) && frame['heartbeatSeconds'].positive? ? frame['heartbeatSeconds'] : @heartbeat_seconds
         start_ping(seconds)
         set_status(:open)
       end
 
       def handle_event(frame)
         sequence = frame['sequence']
-        sub = @subscriptions[frame['subscriptionId']]
-        @last_sequence = [@last_sequence || 0, sequence].max if sequence.is_a?(Numeric)
         event = frame['event']
-        return if sub.nil? || !event.is_a?(Hash) || duplicate?(sub[:id], event['eventId'])
+        # A malformed event frame is ignored whole: it never moves the position.
+        return unless sequence?(sequence) && frame['subscriptionId'].is_a?(String) && event.is_a?(Hash)
 
-        begin
-          sub[:handler].call(Message.new(sequence: sequence, subscription_id: sub[:id], event: event))
+        sub = @subscriptions[frame['subscriptionId']]
+        @last_sequence = [@last_sequence || 0, sequence].max
+        return if sub.nil? || duplicate?(sub[:id], event['eventId'])
+
+        message = Message.new(sequence: sequence, subscription_id: sub[:id], event: event)
+        lambda do
+          sub[:handler].call(message)
         rescue StandardError => e
           emit_error(RealtimeError.new(e.message, 'handler_error', sub[:id]))
         end
       end
 
       # At-least-once delivery: skip an event already handled for this subscription.
+      # An event without an id is never a duplicate (COV15-15).
       def duplicate?(subscription_id, event_id)
+        return false if event_id.nil? || event_id.to_s.empty?
+
         key = "#{subscription_id}:#{event_id}"
         return true if @seen.key?(key)
 
@@ -446,11 +472,19 @@ module FinaticServer
         false
       end
 
+      def sequence?(value) = value.is_a?(Integer) && value >= 0
+
       def handle_resume_gap(frame)
+        # earliestSequence is null when nothing is buffered.
+        unless sequence?(frame['fromSequence']) && sequence?(frame['latestSequence']) &&
+               (frame['earliestSequence'].nil? || sequence?(frame['earliestSequence']))
+          return
+        end
+
         gap = ResumeGap.new(action: 'refresh_via_rest', from_sequence: frame['fromSequence'],
                             earliest_sequence: frame['earliestSequence'], latest_sequence: frame['latestSequence'])
         # The app reloads state now; later resumes start from the live position.
-        @last_sequence = [@last_sequence || 0, gap.latest_sequence].max if gap.latest_sequence.is_a?(Numeric)
+        @last_sequence = [@last_sequence || 0, gap.latest_sequence].max
         @listeners[:gap].dup.each { |l| safely { l.call(gap) } }
       end
 
@@ -480,8 +514,58 @@ module FinaticServer
         send_frame(frame)
       end
 
+      # First frame on a new socket. A failed send reconnects with a fresh ticket.
+      def authenticate(ticket_value)
+        @socket.send_text(JSON.generate(type: 'auth', ticket: ticket_value))
+      rescue StandardError
+        begin
+          @socket&.close
+        rescue StandardError
+          nil
+        end
+        @socket = nil
+        schedule_reconnect(false)
+      end
+
+      # Every client frame goes through one in-order queue, paced to the server's per-second limit
+      # (ready.limits.maxMessagesPerSecond): a frame the server would drop as rate_limited waits instead.
       def send_frame(frame)
-        @socket&.send_text(JSON.generate(frame))
+        return unless @socket
+
+        @send_queue << JSON.generate(frame)
+        pump_sends
+      end
+
+      def pump_sends
+        return if @send_timer
+
+        until @send_queue.empty?
+          now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+          @send_times.shift while @send_times.first && now - @send_times.first > SEND_WINDOW + SEND_MARGIN
+          if @send_times.size >= @send_limit
+            wait = @send_times.first + SEND_WINDOW + SEND_MARGIN - now
+            generation = @generation
+            @send_timer = @scheduler.after([wait, 0].max) do
+              @lock.synchronize do
+                next unless generation == @generation
+
+                @send_timer = nil
+                pump_sends
+              end
+            end
+            return
+          end
+          @send_times << now
+          @socket&.send_text(@send_queue.shift)
+        end
+      end
+
+      # The history belongs to the socket: dropped with it.
+      def reset_pacing
+        @send_timer&.cancel
+        @send_timer = nil
+        @send_queue.clear
+        @send_times.clear
       end
 
       def start_ping(seconds)

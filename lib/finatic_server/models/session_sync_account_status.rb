@@ -87,7 +87,7 @@ module FinaticServer
         :'account_id' => :'String',
         :'available_resources' => :'Array<String>',
         :'broker_id' => :'String',
-        :'last_synced_at' => :'Lastsyncedat',
+        :'last_synced_at' => :'String',
         :'provider_health' => :'String',
         :'sync_error' => :'String',
         :'sync_status' => :'String',

@@ -1,0 +1,11 @@
+# Marks generated code so GitHub collapses it in PR diffs and excludes it from language stats.
+# Hand-written files are listed in the README section "Hand-written vs generated files".
+lib/finatic_server/api/** linguist-generated=true
+lib/finatic_server/models/** linguist-generated=true
+lib/finatic_server/api_client.rb linguist-generated=true
+lib/finatic_server/api_error.rb linguist-generated=true
+lib/finatic_server/api_model_base.rb linguist-generated=true
+lib/finatic_server/configuration.rb linguist-generated=true
+spec/finaticapi-v1.json linguist-generated=true
+spec/finaticapi-v1.provenance.json linguist-generated=true
+spec/curated/** linguist-generated=true

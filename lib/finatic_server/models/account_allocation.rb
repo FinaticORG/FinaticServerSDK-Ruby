@@ -19,9 +19,14 @@ module FinaticServer
     # Requested day; each account uses its latest snapshot day.
     attr_accessor :as_of_date
 
+    attr_accessor :converted
+
     attr_accessor :currencies
 
     attr_accessor :oldest_snapshot_date
+
+    # Accounts of connections that need a reconnect. They are not in any total, share or account count; their currency is partial.
+    attr_accessor :out_of_date_accounts
 
     attr_accessor :scope
 
@@ -58,8 +63,10 @@ module FinaticServer
     def self.attribute_map
       {
         :'as_of_date' => :'asOfDate',
+        :'converted' => :'converted',
         :'currencies' => :'currencies',
         :'oldest_snapshot_date' => :'oldestSnapshotDate',
+        :'out_of_date_accounts' => :'outOfDateAccounts',
         :'scope' => :'scope',
         :'total_currency' => :'totalCurrency',
         :'total_value' => :'totalValue',
@@ -81,11 +88,13 @@ module FinaticServer
     def self.openapi_types
       {
         :'as_of_date' => :'Date',
+        :'converted' => :'ConvertedTotal',
         :'currencies' => :'Array<CurrencyAllocation>',
         :'oldest_snapshot_date' => :'Date',
+        :'out_of_date_accounts' => :'Array<OutOfDateAccount>',
         :'scope' => :'String',
         :'total_currency' => :'String',
-        :'total_value' => :'Float',
+        :'total_value' => :'String',
         :'total_value_by_currency' => :'Hash<String, TotalvaluebycurrencyValue>'
       }
     end
@@ -93,6 +102,7 @@ module FinaticServer
     # List of attributes with nullable: true
     def self.openapi_nullable
       Set.new([
+        :'converted',
         :'oldest_snapshot_date',
         :'total_currency',
         :'total_value',
@@ -121,6 +131,10 @@ module FinaticServer
         self.as_of_date = nil
       end
 
+      if attributes.key?(:'converted')
+        self.converted = attributes[:'converted']
+      end
+
       if attributes.key?(:'currencies')
         if (value = attributes[:'currencies']).is_a?(Array)
           self.currencies = value
@@ -133,6 +147,12 @@ module FinaticServer
         self.oldest_snapshot_date = attributes[:'oldest_snapshot_date']
       else
         self.oldest_snapshot_date = nil
+      end
+
+      if attributes.key?(:'out_of_date_accounts')
+        if (value = attributes[:'out_of_date_accounts']).is_a?(Array)
+          self.out_of_date_accounts = value
+        end
       end
 
       if attributes.key?(:'scope')
@@ -224,8 +244,10 @@ module FinaticServer
       return true if self.equal?(o)
       self.class == o.class &&
           as_of_date == o.as_of_date &&
+          converted == o.converted &&
           currencies == o.currencies &&
           oldest_snapshot_date == o.oldest_snapshot_date &&
+          out_of_date_accounts == o.out_of_date_accounts &&
           scope == o.scope &&
           total_currency == o.total_currency &&
           total_value == o.total_value &&
@@ -241,7 +263,7 @@ module FinaticServer
     # Calculates hash code according to all attributes.
     # @return [Integer] Hash code
     def hash
-      [as_of_date, currencies, oldest_snapshot_date, scope, total_currency, total_value, total_value_by_currency].hash
+      [as_of_date, converted, currencies, oldest_snapshot_date, out_of_date_accounts, scope, total_currency, total_value, total_value_by_currency].hash
     end
 
     # Builds the object from hash

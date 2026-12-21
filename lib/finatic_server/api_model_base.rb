@@ -23,7 +23,7 @@ module FinaticServer
       when :Date
         Date.parse(value)
       when :String
-        value.to_s
+        value.is_a?(BigDecimal) ? value.to_s('F') : value.to_s
       when :Integer
         value.to_i
       when :Float

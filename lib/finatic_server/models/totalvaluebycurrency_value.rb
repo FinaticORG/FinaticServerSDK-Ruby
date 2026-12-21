@@ -19,7 +19,7 @@ module FinaticServer
       # List of class defined in anyOf (OpenAPI v3)
       def openapi_any_of
         [
-          :'Float'
+          :'String'
         ]
       end
 

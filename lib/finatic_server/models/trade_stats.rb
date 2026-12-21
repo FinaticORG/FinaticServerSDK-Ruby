@@ -69,16 +69,16 @@ module FinaticServer
     # Attribute type mapping.
     def self.openapi_types
       {
-        :'average_holding_hours' => :'Float',
-        :'average_loss' => :'Float',
-        :'average_win' => :'Float',
-        :'fees' => :'Float',
+        :'average_holding_hours' => :'String',
+        :'average_loss' => :'String',
+        :'average_win' => :'String',
+        :'fees' => :'String',
         :'fees_complete' => :'Boolean',
         :'losses' => :'Integer',
-        :'profit_factor' => :'Float',
+        :'profit_factor' => :'String',
         :'trades' => :'Integer',
-        :'turnover' => :'Float',
-        :'win_rate' => :'Float',
+        :'turnover' => :'String',
+        :'win_rate' => :'String',
         :'wins' => :'Integer'
       }
     end

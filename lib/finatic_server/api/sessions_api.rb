@@ -19,6 +19,66 @@ module FinaticServer
     def initialize(api_client = ApiClient.default)
       @api_client = api_client
     end
+    # Create Connect Link
+    # Personal API key: get a Connect link for the key's own owner.  The link opens the owner's personal Connect on finatic.dev (single use, 15 minutes, audited). The key never handles broker logins and the link shares accounts with the owner's own workspace only, on the owner's own consent choices (whether the key may trade is the key's setting): it cannot grant anything to a company. Poll ``GET /sessions/{sessionId}/sync-status`` with the key for the result. Needs the ``connect.links`` ability.
+    # @param [Hash] opts the optional parameters
+    # @option opts [FinaticEnvironment] :x_finatic_environment Select the Finatic environment for account-first v1 calls. Defaults to the API-key environment when omitted.
+    # @return [ConnectLinkResponseDataEnvelope]
+    def create_connect_link(opts = {})
+      data, _status_code, _headers = create_connect_link_with_http_info(opts)
+      data
+    end
+
+    # Create Connect Link
+    # Personal API key: get a Connect link for the key&#39;s own owner.  The link opens the owner&#39;s personal Connect on finatic.dev (single use, 15 minutes, audited). The key never handles broker logins and the link shares accounts with the owner&#39;s own workspace only, on the owner&#39;s own consent choices (whether the key may trade is the key&#39;s setting): it cannot grant anything to a company. Poll &#x60;&#x60;GET /sessions/{sessionId}/sync-status&#x60;&#x60; with the key for the result. Needs the &#x60;&#x60;connect.links&#x60;&#x60; ability.
+    # @param [Hash] opts the optional parameters
+    # @option opts [FinaticEnvironment] :x_finatic_environment Select the Finatic environment for account-first v1 calls. Defaults to the API-key environment when omitted.
+    # @return [Array<(ConnectLinkResponseDataEnvelope, Integer, Hash)>] ConnectLinkResponseDataEnvelope data, response status code and response headers
+    def create_connect_link_with_http_info(opts = {})
+      if @api_client.config.debugging
+        @api_client.config.logger.debug 'Calling API: SessionsApi.create_connect_link ...'
+      end
+      # resource path
+      local_var_path = '/api/v1/sessions/connect-links'
+
+      # query parameters
+      query_params = opts[:query_params] || {}
+
+      # header parameters
+      header_params = opts[:header_params] || {}
+      # HTTP header 'Accept' (if needed)
+      header_params['Accept'] = @api_client.select_header_accept(['application/json']) unless header_params['Accept']
+      header_params[:'X-Finatic-Environment'] = opts[:'x_finatic_environment'] if !opts[:'x_finatic_environment'].nil?
+
+      # form parameters
+      form_params = opts[:form_params] || {}
+
+      # http body (model)
+      post_body = opts[:debug_body]
+
+      # return_type
+      return_type = opts[:debug_return_type] || 'ConnectLinkResponseDataEnvelope'
+
+      # auth_names
+      auth_names = opts[:debug_auth_names] || ['FinaticCompanyApiKey']
+
+      new_options = opts.merge(
+        :operation => :"SessionsApi.create_connect_link",
+        :header_params => header_params,
+        :query_params => query_params,
+        :form_params => form_params,
+        :body => post_body,
+        :auth_names => auth_names,
+        :return_type => return_type
+      )
+
+      data, status_code, headers = @api_client.call_api(:POST, local_var_path, new_options)
+      if @api_client.config.debugging
+        @api_client.config.logger.debug "API called: SessionsApi#create_connect_link\nData: #{data.inspect}\nStatus code: #{status_code}\nHeaders: #{headers}"
+      end
+      return data, status_code, headers
+    end
+
     # Create Portal Link
     # Create a one-time portal link token for a v1 session.
     # @param session_id [String] 

@@ -65,10 +65,10 @@ module FinaticServer
       {
         :'asset_class' => :'String',
         :'assumed_multiplier' => :'Boolean',
-        :'closed_quantity' => :'Float',
-        :'fees' => :'Float',
+        :'closed_quantity' => :'String',
+        :'fees' => :'String',
         :'instrument_id' => :'String',
-        :'realized_pnl' => :'Float',
+        :'realized_pnl' => :'String',
         :'reconciled' => :'Boolean',
         :'symbol' => :'String',
         :'trades' => :'Integer'

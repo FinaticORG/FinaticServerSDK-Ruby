@@ -19,6 +19,7 @@ module FinaticServer
     # Broker account identifier
     attr_accessor :account_id
 
+    # Asset type Known values: EQUITY, OPTION, CRYPTO, FOREX, FUTURE, FUTURE_OPTION, BOND, CFD, EVENT_CONTRACT.
     attr_accessor :asset_type
 
     attr_accessor :average_buy_price
@@ -59,6 +60,7 @@ module FinaticServer
 
     attr_accessor :price_source
 
+    # Current position quantity (can be negative for short)
     attr_accessor :quantity
 
     attr_accessor :realized_profit_loss
@@ -70,6 +72,7 @@ module FinaticServer
     # Symbol or instrument
     attr_accessor :security_id
 
+    # Security ID type (SYMBOL, CUSIP, ISIN, etc.) Known values: SYMBOL, CUSIP, ISIN, CONTRACT_CODE.
     attr_accessor :security_id_type
 
     attr_accessor :side
@@ -136,37 +139,37 @@ module FinaticServer
     def self.openapi_types
       {
         :'account_id' => :'String',
-        :'asset_type' => :'Assettype',
-        :'average_buy_price' => :'Averagebuyprice',
-        :'average_sell_price' => :'Averagesellprice',
+        :'asset_type' => :'String',
+        :'average_buy_price' => :'String',
+        :'average_sell_price' => :'String',
         :'broker_position_id' => :'String',
         :'connection_id' => :'String',
-        :'cost_basis' => :'Costbasis',
-        :'cost_basis_with_commission' => :'Costbasiswithcommission',
-        :'current_price' => :'Currentprice',
+        :'cost_basis' => :'String',
+        :'cost_basis_with_commission' => :'String',
+        :'current_price' => :'String',
         :'id' => :'String',
         :'instrument' => :'FDXInstrumentDescriptor',
         :'instrument_key' => :'String',
         :'internal_account_id' => :'String',
-        :'market_value' => :'Marketvalue',
+        :'market_value' => :'String',
         :'metadata' => :'Hash<String, Object>',
         :'position_closed_at' => :'Time',
         :'position_created_at' => :'Time',
         :'position_group_id' => :'String',
         :'position_updated_at' => :'Time',
         :'price_source' => :'String',
-        :'quantity' => :'Quantity1',
-        :'realized_profit_loss' => :'Realizedprofitloss',
-        :'realized_profit_loss_percent' => :'Realizedprofitlosspercent',
-        :'realized_profit_loss_with_commission' => :'Realizedprofitlosswithcommission',
+        :'quantity' => :'String',
+        :'realized_profit_loss' => :'String',
+        :'realized_profit_loss_percent' => :'String',
+        :'realized_profit_loss_with_commission' => :'String',
         :'security_id' => :'String',
-        :'security_id_type' => :'Securityidtype',
-        :'side' => :'Side1',
+        :'security_id_type' => :'String',
+        :'side' => :'String',
         :'snapshot_date' => :'Date',
-        :'status' => :'Status1',
-        :'units' => :'Units',
-        :'unrealized_profit_loss' => :'Unrealizedprofitloss',
-        :'unrealized_profit_loss_percent' => :'Unrealizedprofitlosspercent'
+        :'status' => :'String',
+        :'units' => :'String',
+        :'unrealized_profit_loss' => :'String',
+        :'unrealized_profit_loss_percent' => :'String'
       }
     end
 

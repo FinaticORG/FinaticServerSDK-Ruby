@@ -114,21 +114,21 @@ module FinaticServer
     def self.openapi_types
       {
         :'accounts' => :'Integer',
-        :'buying_power' => :'Float',
+        :'buying_power' => :'String',
         :'carried_accounts' => :'Integer',
-        :'cash' => :'Float',
+        :'cash' => :'String',
         :'date' => :'Date',
         :'missing_account_ids' => :'Array<String>',
         :'missing_accounts' => :'Integer',
-        :'net_external_flows' => :'Float',
-        :'observed_total_value' => :'Float',
+        :'net_external_flows' => :'String',
+        :'observed_total_value' => :'String',
         :'partial' => :'Boolean',
         :'reconstructed' => :'Boolean',
         :'removed_accounts' => :'Integer',
-        :'removed_value' => :'Float',
+        :'removed_value' => :'String',
         :'source' => :'String',
         :'source_synced_at' => :'Time',
-        :'total_value' => :'Float'
+        :'total_value' => :'String'
       }
     end
 

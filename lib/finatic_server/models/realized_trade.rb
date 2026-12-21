@@ -93,10 +93,10 @@ module FinaticServer
         :'asset_class' => :'String',
         :'closed_at' => :'Time',
         :'direction' => :'String',
-        :'fees' => :'Float',
-        :'holding_hours' => :'Float',
-        :'quantity' => :'Float',
-        :'realized_pnl' => :'Float',
+        :'fees' => :'String',
+        :'holding_hours' => :'String',
+        :'quantity' => :'String',
+        :'realized_pnl' => :'String',
         :'reconciled' => :'Boolean',
         :'symbol' => :'String'
       }

@@ -20,15 +20,15 @@ and appends `require 'finatic_server/sdk'` to the generated entry point.
 
 ```bash
 scripts/generate.sh      # curate spec/finaticapi-v1.json and regenerate (Docker)
-scripts/check_drift.sh   # CI gate: the committed tree equals a fresh generation
-bundle exec rspec
+scripts/tooling.sh check_drift   # CI gate: the committed tree equals a fresh generation
+bundle exec rspec                # also enforces the SimpleCov gate: hand-written lib >= 96% line, 80% branch (generated api/models excluded)
 mock/run.sh server && bundle exec ruby examples/smoke.rb   # Prism mock smoke test
 ```
 
-`scripts/curate_spec.py` keeps only operations marked for SDKs, drops internal,
+`curate_spec.py` (shared FinaticORG/.github sdk-tooling) keeps only operations marked for SDKs, drops internal,
 portal, owner and MCP routes (and fails if any MCP marker survives), and gives
 every operation a reviewed method name. A new FinaticAPI operation fails
-curation until it gets a `METHOD_NAMES` entry.
+curation until it gets a `METHOD_NAMES` entry in the shared `curate_spec.py` (one PR in FinaticORG/.github `sdk-tooling/`, then `sdk-tooling/repin.sh`).
 
 ## Spec updates
 
@@ -37,7 +37,7 @@ regenerates, tests, and opens a `bot/spec-sync` pull request against
 `develop`. It runs nightly and on a `repository_dispatch` event of type
 `finatic-api-spec-updated` (optional `client_payload.sha`). It needs the
 `FINATIC_API_SPEC_TOKEN` secret (contents:read on FinaticORG/FinaticAPI).
-Locally: `GH_TOKEN=... scripts/pull_spec.sh main && scripts/generate.sh`.
+Locally: `GH_TOKEN=... scripts/tooling.sh pull_spec main && scripts/generate.sh`.
 
 ## Releases
 
@@ -56,3 +56,16 @@ Locally: `GH_TOKEN=... scripts/pull_spec.sh main && scripts/generate.sh`.
 
 Versions follow semver; the version lives in `config/openapi-generator.yaml`
 (`gemVersion`), generated into `lib/finatic_server/version.rb`.
+
+## Sources of truth
+
+The API surface of this SDK has one owner: the published Finatic API contract (OpenAPI), pulled into `spec/` by the `bot/spec-sync` PR (`scripts/tooling.sh pull_spec`). Files generated from it (`scripts/generate.sh`) must not be edited by hand; `scripts/tooling.sh check_drift` (the CI gate) fails when the committed generated code is not reproducible from `spec/`. If an operation, field or enum value is wrong, fix the contract in the API and regenerate here.
+
+Webhook event names, signature verification rules and error codes also come from the API contract and documentation, not from this repository.
+
+## How we work here
+
+- **Where docs live:** `README.md` is for SDK consumers; `docs/README.md` is this overview; `CHANGELOG.md` is written from conventional commits at release; shared SDK facts (generation, auth, webhooks, release) live once in the [FinaticORG/.github architecture doc](https://github.com/FinaticORG/.github/blob/develop/docs/ARCHITECTURE.md).
+- **Who owns what:** the API contract belongs to FinaticAPI (OpenAPI), so generated code is never hand-edited, shared tooling to FinaticORG/.github `sdk-tooling/`, shared test vectors to `sdk-conformance/`. Cross-repo truths (service ownership, credentials, flags) are in the cross-repo sources-of-truth map (workspace file `knowledgebase/arch-review/SOURCES_OF_TRUTH.md`, not in this repo).
+- **Reuse before writing new:** `retry_middleware.rb`, `errors.rb`, `redaction.rb`, `pagination.rb`, `decimal_fields.rb`, `webhooks.rb`. Do not add a second retry, pagination, decimal or error layer.
+- **Docs rule:** a PR that changes behavior, config or flags, endpoints, schemas or service-to-service auth updates the matching doc in the same PR (PR template line: "Docs updated, or not needed because").

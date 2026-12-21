@@ -59,7 +59,7 @@ module FinaticServer
         :'coverage_end' => :'Date',
         :'coverage_start' => :'Date',
         :'key' => :'String',
-        :'latest_value' => :'Float',
+        :'latest_value' => :'String',
         :'metrics' => :'ValueHistoryMetrics'
       }
     end

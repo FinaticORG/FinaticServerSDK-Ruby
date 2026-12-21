@@ -29,7 +29,7 @@ jobs:
           ruby-version: ${{ matrix.ruby }}
           bundler-cache: true
       - name: Unit tests
-        run: bundle exec rspec
+        run: bundle exec rspec   # SimpleCov minimum_coverage (tests/spec_helper.rb) fails the job below the gate
       - name: Build gem
         run: gem build finatic_server.gemspec
 
@@ -53,4 +53,4 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Regenerate from the pinned spec and compare
-        run: scripts/check_drift.sh
+        run: scripts/tooling.sh check_drift

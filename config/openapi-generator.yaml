@@ -15,3 +15,9 @@ additionalProperties:
   gemSummary: Finatic server SDK for Ruby
   disallowAdditionalPropertiesIfNotPresent: false
   hideGenerationTimestamp: true
+# Money is never a binary float (COV15-04): number fields are decimal strings. JSON numbers are parsed as
+# BigDecimal and read as plain decimal text (see scripts/post_generate.sh).
+typeMappings:
+  number: String
+  float: String
+  double: String

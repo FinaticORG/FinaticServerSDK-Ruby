@@ -1,13 +1,17 @@
 # frozen_string_literal: true
 # Hand-written (not generated).
 #
-# Finatic signs each delivery with HMAC-SHA256 over the exact raw request body,
-# keyed with the endpoint signing secret (its UTF-8 bytes, used as-is), and
-# sends "Finatic-Signature: sha256=<hex>" (mirrored as X-Finatic-Signature).
-# The Finatic-Timestamp header is not signed, so the replay window is measured
-# from the signed body's createdAt. Deliveries are at-least-once: deduplicate
+# Finatic signs each delivery two ways (both mirrored as X-Finatic-*):
+#   v1  Finatic-Signature: sha256=<hex>  = HMAC-SHA256(secret, raw_body)
+#   v2  Finatic-Signature-Timestamp: <unix seconds of the SEND attempt>
+#       Finatic-Signature-V2: v2=<hex>   = HMAC-SHA256(secret, "<ts>.<raw_body>")
+# The secret is used as its UTF-8 bytes, as-is. During a secret rotation the
+# headers may carry several comma-separated entries (one per active secret).
+# The replay window is measured against the signed send time (v2) only, never
+# against the event time in the body. Deliveries are at-least-once: deduplicate
 # on eventId.
 
+require 'bigdecimal'
 require 'json'
 require 'openssl'
 require 'time'
@@ -15,7 +19,8 @@ require 'time'
 module FinaticServer
   # A webhook delivery failed verification. reason is a stable code:
   # missing_signature, invalid_signature_format, signature_mismatch,
-  # invalid_payload, missing_timestamp, timestamp_outside_tolerance.
+  # invalid_payload, timestamp_outside_tolerance (missing_timestamp is kept for
+  # compatibility and no longer raised).
   class WebhookVerificationError < StandardError
     attr_reader :reason
 
@@ -28,12 +33,11 @@ module FinaticServer
   # A verified delivery. Field readers mirror FDXWebhookPayload; to_h is the
   # parsed body (string keys, unknown fields kept).
   class WebhookEvent
-    attr_reader :raw, :sync_summary
+    attr_reader :raw
 
-    def initialize(body_hash, raw, sync_summary = nil)
+    def initialize(body_hash, raw)
       @body = body_hash
       @raw = raw
-      @sync_summary = sync_summary
     end
 
     def event_id = @body['eventId']
@@ -59,111 +63,134 @@ module FinaticServer
     DEFAULT_TOLERANCE = 300
     SIGNATURE_HEADERS = %w[finatic-signature x-finatic-signature].freeze
     SIGNATURE_PREFIX = 'sha256='
-    GROUPED_SYNC_EVENT_RESOURCES = {
-      'account.orders.updated' => 'orders',
-      'account.transactions.updated' => 'transactions'
-    }.freeze
+    TIMESTAMP_HEADERS = %w[finatic-signature-timestamp x-finatic-signature-timestamp].freeze
+    SIGNATURE_V2_HEADERS = %w[finatic-signature-v2 x-finatic-signature-v2].freeze
+    SIGNATURE_V2_PREFIX = 'v2='
+    TIMESTAMP_FORMAT = /\A[0-9]{1,12}\z/
     REQUIRED_FIELDS = %w[companyAccountId createdAt environment eventId eventType resource].freeze
     HEX_SHA256 = /\A[0-9a-fA-F]{64}\z/
 
     module_function
 
-    # Constant-time check of a "sha256=<hex>" header against
-    # HMAC-SHA256(secret, raw_body). Does not check the replay window; prefer
-    # verify.
+    # Constant-time check of a "sha256=<hex>" header (comma-separated list
+    # allowed) against HMAC-SHA256(secret, raw_body). secret may be a String or
+    # an Array of Strings (rotation overlap). Does not check the replay window;
+    # prefer verify.
     def valid_signature?(raw_body, signature_header, secret)
-      sig = signature_header.to_s.strip
-      return false if secret.to_s.empty? || !sig.start_with?(SIGNATURE_PREFIX)
+      entries = signature_entries(signature_header, SIGNATURE_PREFIX)
+      return false if entries.nil?
 
-      hex = sig.delete_prefix(SIGNATURE_PREFIX)
-      return false unless hex.match?(HEX_SHA256)
-
-      expected = OpenSSL::HMAC.hexdigest('SHA256', secret.to_s.b, raw_body.to_s.b)
-      OpenSSL.fixed_length_secure_compare(expected, hex.downcase)
+      any_match?(secrets_list(secret), entries) { |s| hmac_hex(s, raw_body.to_s) }
     end
 
     # Verify a delivery and return a WebhookEvent.
     #
     # raw_body: the request body exactly as received (String). headers: any
     # Hash-like (case-insensitive; Rack env keys such as HTTP_FINATIC_SIGNATURE
-    # work). tolerance: replay window in seconds (nil or 0 skips it, for a
-    # manual redelivery; deduplicate on eventId either way).
+    # work). secret: the endpoint signing secret, or an Array of secrets while a
+    # rotation overlaps. tolerance: replay window in seconds, checked against the
+    # signed send-time header (nil or 0 skips it; deduplicate on eventId either
+    # way). Deliveries that carry only the legacy v1 signature have no trusted
+    # send time, so no window is applied to them.
     #
     #   event = FinaticServer::Webhooks.verify(request.body.read, request.env, ENV.fetch('FINATIC_WEBHOOK_SECRET'))
     def verify(raw_body, headers, secret, tolerance: DEFAULT_TOLERANCE, now: nil)
       raise TypeError, 'verify needs the raw request body (String); a parsed object cannot reproduce the signed bytes' unless raw_body.is_a?(String)
-      raise ArgumentError, 'verify needs the endpoint signing secret' if secret.to_s.empty?
 
-      signature = header_value(headers, SIGNATURE_HEADERS)
-      raise WebhookVerificationError.new('missing_signature', 'Finatic-Signature header is missing') if signature.nil?
+      secrets = secrets_list(secret)
+      raise ArgumentError, 'verify needs the endpoint signing secret' if secrets.empty?
 
-      hex = signature.delete_prefix(SIGNATURE_PREFIX)
-      unless signature.start_with?(SIGNATURE_PREFIX) && hex.match?(HEX_SHA256)
-        raise WebhookVerificationError.new('invalid_signature_format', 'Finatic-Signature must be sha256=<hex>')
+      timestamp = header_value(headers, TIMESTAMP_HEADERS)
+      v2_header = header_value(headers, SIGNATURE_V2_HEADERS)
+      if timestamp.nil? && v2_header.nil?
+        verify_v1(raw_body, headers, secrets)
+      else
+        verify_v2(raw_body, timestamp, v2_header, secrets, tolerance, now)
       end
-      raise WebhookVerificationError.new('signature_mismatch', 'webhook signature does not match') unless valid_signature?(raw_body, signature, secret)
 
       body = begin
-        JSON.parse(raw_body.dup.force_encoding(Encoding::UTF_8))
+        JSON.parse(raw_body.dup.force_encoding(Encoding::UTF_8), decimal_class: BigDecimal)
       rescue JSON::ParserError
         raise WebhookVerificationError.new('invalid_payload', 'webhook body is not valid JSON')
       end
       raise WebhookVerificationError.new('invalid_payload', 'webhook body must be a JSON object') unless body.is_a?(Hash)
 
-      check_window(body, tolerance, now) if tolerance && tolerance.to_f.positive?
       validate_payload(body)
-      summary = nil
-      if GROUPED_SYNC_EVENT_RESOURCES.key?(body['eventType'])
-        begin
-          summary = decode_grouped_sync(body)
-        rescue ArgumentError => e
-          raise WebhookVerificationError.new('invalid_payload', "invalid grouped-sync event: #{e.message}")
-        end
-      end
-      WebhookEvent.new(body, raw_body, summary)
+      WebhookEvent.new(body, raw_body)
     end
 
-    # Typed sync summary (FinaticServer::FDXSyncSummaryData) of a grouped-sync
-    # event (WebhookEvent or parsed Hash). Checks event type, resource scope and
-    # count variant; does not authenticate the delivery. Raises ArgumentError.
-    def decode_grouped_sync(event)
-      body = event.is_a?(WebhookEvent) ? event.to_h : event.to_h.transform_keys(&:to_s)
-      expected = GROUPED_SYNC_EVENT_RESOURCES[body['eventType']]
-      raise ArgumentError, "#{body['eventType'].inspect} is not a grouped-sync event" unless expected
+    def verify_v1(raw_body, headers, secrets)
+      signature = header_value(headers, SIGNATURE_HEADERS)
+      raise WebhookVerificationError.new('missing_signature', 'Finatic-Signature header is missing') if signature.nil?
 
-      resource = body['resource'].is_a?(Hash) ? body['resource'] : {}
-      raise ArgumentError, 'grouped event resourceType does not match eventType' unless resource['resourceType'] == expected
-      raise ArgumentError, 'grouped event resource requires accountId and grantId' if blank?(resource['accountId']) || blank?(resource['grantId'])
+      entries = signature_entries(signature, SIGNATURE_PREFIX)
+      raise WebhookVerificationError.new('invalid_signature_format', 'Finatic-Signature must be sha256=<hex>') if entries.nil?
+      return if any_match?(secrets, entries) { |s| hmac_hex(s, raw_body) }
 
-      data = body['data']
-      raise ArgumentError, 'grouped-sync event has no data object' unless data.is_a?(Hash)
-
-      counts = data['changeCounts'].is_a?(Hash) ? data['changeCounts'] : {}
-      has_fills = counts.key?('fillsCreated')
-      raise ArgumentError, 'account.orders.updated requires changeCounts.fillsCreated' if body['eventType'] == 'account.orders.updated' && !has_fills
-      raise ArgumentError, 'account.transactions.updated must not include changeCounts.fillsCreated' if body['eventType'] == 'account.transactions.updated' && has_fills
-
-      %w[batchId changeCounts completedAt origin result].each do |field|
-        raise ArgumentError, "sync summary is missing #{field}" unless data.key?(field)
-      end
-      # Generated models expect symbol keys (as the generated client deserializes).
-      FDXSyncSummaryData.build_from_hash(JSON.parse(JSON.generate(data), symbolize_names: true))
-    rescue ArgumentError
-      raise
-    rescue StandardError => e
-      raise ArgumentError, "invalid grouped-sync data: #{e.message}"
+      raise WebhookVerificationError.new('signature_mismatch', 'webhook signature does not match')
     end
 
-    def check_window(body, tolerance, now)
-      created_at = parse_instant(body['createdAt'])
-      raise WebhookVerificationError.new('missing_timestamp', 'webhook body has no valid createdAt') if created_at.nil?
+    def verify_v2(raw_body, timestamp, v2_header, secrets, tolerance, now)
+      if timestamp.nil? || v2_header.nil? || !timestamp.match?(TIMESTAMP_FORMAT)
+        raise WebhookVerificationError.new('invalid_signature_format',
+                                           'Finatic-Signature-Timestamp and Finatic-Signature-V2 must both be present; timestamp is Unix seconds')
+      end
+      entries = signature_entries(v2_header, SIGNATURE_V2_PREFIX)
+      raise WebhookVerificationError.new('invalid_signature_format', 'Finatic-Signature-V2 must be v2=<hex>') if entries.nil?
 
-      current = now.nil? ? Time.now : (now.is_a?(Numeric) ? Time.at(now) : now)
-      skew = (current - created_at).abs
+      signed_prefix = "#{timestamp}.".b
+      unless any_match?(secrets, entries) { |s| hmac_hex(s, signed_prefix + raw_body.b) }
+        raise WebhookVerificationError.new('signature_mismatch', 'webhook signature does not match')
+      end
+
+      check_window(timestamp.to_i, tolerance, now) if tolerance && tolerance.to_f.positive?
+    end
+
+    # Window check against the signed send time (Unix seconds).
+    def check_window(sent_at, tolerance, now)
+      current = now.nil? ? Time.now.to_f : (now.is_a?(Numeric) ? now.to_f : now.to_f)
+      skew = (current - sent_at).abs
       return if skew <= tolerance.to_f
 
       raise WebhookVerificationError.new('timestamp_outside_tolerance',
-                                         format('webhook createdAt is %<skew>.0fs from now (tolerance %<tol>ss)', skew: skew, tol: tolerance))
+                                         format('webhook send time is %<skew>.0fs from now (tolerance %<tol>ss)', skew: skew, tol: tolerance))
+    end
+
+    def secrets_list(secret)
+      Array(secret).map(&:to_s).reject(&:empty?)
+    end
+
+    def hmac_hex(secret, message)
+      OpenSSL::HMAC.hexdigest('SHA256', secret.b, message.b)
+    end
+
+    # Entries of a comma-separated "<prefix><64 hex>" header, or nil when any
+    # entry is malformed or the header is empty.
+    def signature_entries(header, prefix)
+      parts = header.to_s.split(',').map(&:strip)
+      return nil if parts.empty?
+
+      hexes = parts.map do |part|
+        return nil unless part.start_with?(prefix)
+
+        hex = part.delete_prefix(prefix)
+        return nil unless hex.match?(HEX_SHA256)
+
+        hex.downcase
+      end
+      hexes
+    end
+
+    # Compares every secret against every entry (no early exit).
+    def any_match?(secrets, entries)
+      matched = false
+      secrets.each do |s|
+        expected = yield(s)
+        entries.each do |hex|
+          matched = true if OpenSSL.fixed_length_secure_compare(expected, hex)
+        end
+      end
+      matched
     end
 
     def validate_payload(body)
@@ -175,16 +202,6 @@ module FinaticServer
 
       raise WebhookVerificationError.new('invalid_payload',
                                          "signature is valid but the body does not match FDXWebhookPayload (missing #{missing.join(', ')})")
-    end
-
-    def parse_instant(value)
-      return nil unless value.is_a?(String) && !value.empty?
-
-      text = value.strip
-      text += 'Z' unless text.match?(/(Z|z|[+-]\d{2}:?\d{2})\z/)
-      Time.iso8601(text)
-    rescue ArgumentError
-      nil
     end
 
     def header_value(headers, names)
@@ -201,10 +218,6 @@ module FinaticServer
         return value.to_s.strip unless value.nil? || value.to_s.strip.empty?
       end
       nil
-    end
-
-    def blank?(value)
-      value.nil? || value.to_s.empty?
     end
   end
 end

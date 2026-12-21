@@ -4,11 +4,6 @@ require 'openssl'
 
 RSpec.describe FinaticServer::Webhooks do
   let(:secret) { FIXTURES['secret'] }
-  let(:fixture) { FIXTURES['fixtures'].first }
-
-  def at(created_at, offset = 0)
-    Time.iso8601(created_at) + offset
-  end
 
   def sign(body, key = 'whsec_test')
     "sha256=#{OpenSSL::HMAC.hexdigest('SHA256', key, body)}"
@@ -21,62 +16,54 @@ RSpec.describe FinaticServer::Webhooks do
     e.reason
   end
 
-  FIXTURES['fixtures'].each do |fx|
-    it "accepts the sender-signed fixture #{fx['name']}" do
-      event = described_class.verify(fx['body'], fx['headers'], FIXTURES['secret'], now: at(fx['createdAt']))
-      expect(event.event_id).not_to be_empty
-      expect(event).to be_known_event_type
-      expect(event.sync_summary).to be_a(FinaticServer::FDXSyncSummaryData) if described_class::GROUPED_SYNC_EVENT_RESOURCES.key?(event.event_type)
-      expect(described_class.valid_signature?(fx['body'], fx['headers']['Finatic-Signature'], FIXTURES['secret'])).to be(true)
+  # Apply a shared-fixture case's tampering to a delivery.
+  def build_delivery(kase)
+    fx = FIXTURES['fixtures'].find { |f| f['name'] == kase['fixture'] }
+    headers = fx['headers'].dup
+    (kase['removeHeaders'] || []).each { |h| headers.delete(h) }
+    (kase['setHeaders'] || {}).each { |k, v| headers[k] = v }
+    case kase['headerNameCase']
+    when 'lower' then headers = headers.transform_keys(&:downcase)
+    when 'upper' then headers = headers.transform_keys(&:upcase)
+    end
+    [fx['body'] + (kase['bodySuffix'] || ''), headers]
+  end
+
+  FIXTURES['cases'].each do |kase|
+    it "shared case #{kase['name']} -> #{kase['expect']}" do
+      body, headers = build_delivery(kase)
+      secrets = kase['secrets']
+      secrets = secrets.first if secrets.length == 1
+      got = reason_of do
+        event = described_class.verify(body, headers, secrets, tolerance: kase['tolerance'], now: kase['now'])
+        expect(event.event_id).not_to be_empty
+      end
+      expect(got).to eq(kase['expect'] == 'ok' ? nil : kase['expect'])
     end
   end
 
-  it 'decodes the grouped-sync summary' do
-    fx = FIXTURES['fixtures'].find { |f| f['name'] == 'orders_sync_summary' }
-    event = described_class.verify(fx['body'], fx['headers'], secret, now: at(fx['createdAt']))
-    expect(event.sync_summary.batch_id).not_to be_nil
-    expect(event.sync_summary.result.resource_url).to include('/orders')
-  end
-
-  it 'accepts the mirrored X-Finatic-Signature alone, lower-case' do
-    headers = { 'x-finatic-signature' => fixture['headers']['X-Finatic-Signature'] }
-    expect { described_class.verify(fixture['body'], headers, secret, now: at(fixture['createdAt'])) }.not_to raise_error
+  it 'accepts a late delivery (week-old event) using the default tolerance' do
+    fx = FIXTURES['fixtures'].first
+    event = described_class.verify(fx['body'], fx['headers'], secret, now: fx['sentAt'])
+    expect(event).to be_known_event_type
+    expect(described_class.valid_signature?(fx['body'], fx['headers']['Finatic-Signature'], secret)).to be(true)
   end
 
   it 'reads Rack env keys' do
-    env = { 'HTTP_FINATIC_SIGNATURE' => fixture['headers']['Finatic-Signature'], 'rack.input' => nil }
-    expect { described_class.verify(fixture['body'], env, secret, now: at(fixture['createdAt'])) }.not_to raise_error
-  end
-
-  {
-    'tampered body' => [->(f) { f['body'] + ' ' }, ->(f) { f['headers'] }, '', 'signature_mismatch'],
-    'wrong secret' => [->(f) { f['body'] }, ->(f) { f['headers'] }, 'x', 'signature_mismatch'],
-    'missing header' => [->(f) { f['body'] }, ->(_) { {} }, '', 'missing_signature'],
-    'no prefix' => [->(f) { f['body'] }, ->(f) { { 'Finatic-Signature' => f['headers']['Finatic-Signature'][7..] } }, '', 'invalid_signature_format'],
-    'short hex' => [->(f) { f['body'] }, ->(_) { { 'Finatic-Signature' => 'sha256=abcd' } }, '', 'invalid_signature_format']
-  }.each do |name, (body, headers, suffix, reason)|
-    it "rejects #{name} with #{reason}" do
-      got = reason_of { described_class.verify(body.call(fixture), headers.call(fixture), secret + suffix, now: at(fixture['createdAt'])) }
-      expect(got).to eq(reason)
-    end
-  end
-
-  it 'enforces the 300s replay window both ways and honors custom/disabled tolerance' do
-    body = fixture['body']
-    headers = fixture['headers']
-    created = fixture['createdAt']
-    expect(reason_of { described_class.verify(body, headers, secret, now: at(created, 301)) }).to eq('timestamp_outside_tolerance')
-    expect(reason_of { described_class.verify(body, headers, secret, now: at(created, -301)) }).to eq('timestamp_outside_tolerance')
-    expect(reason_of { described_class.verify(body, headers, secret, now: at(created, 299)) }).to be_nil
-    expect(reason_of { described_class.verify(body, headers, secret, tolerance: nil) }).to be_nil
-    expect(reason_of { described_class.verify(body, headers, secret, tolerance: 0) }).to be_nil
-    expect(reason_of { described_class.verify(body, headers, secret, tolerance: 10, now: at(created, 11)) }).to eq('timestamp_outside_tolerance')
+    fx = FIXTURES['fixtures'].first
+    env = {
+      'HTTP_FINATIC_SIGNATURE' => fx['headers']['Finatic-Signature'],
+      'HTTP_FINATIC_SIGNATURE_TIMESTAMP' => fx['headers']['Finatic-Signature-Timestamp'],
+      'HTTP_FINATIC_SIGNATURE_V2' => fx['headers']['Finatic-Signature-V2'],
+      'rack.input' => nil
+    }
+    expect { described_class.verify(fx['body'], env, secret, now: fx['sentAt']) }.not_to raise_error
   end
 
   it 'accepts event types newer than the SDK and keeps unknown fields' do
     body = '{"companyAccountId":"c","createdAt":"2026-12-12T15:04:05Z","environment":"live","eventId":"evt_1",' \
            '"eventType":"account.future.thing","resource":{"resourceId":"r","resourceType":"x"},"newField":1}'
-    event = described_class.verify(body, { 'Finatic-Signature' => sign(body) }, 'whsec_test', tolerance: nil)
+    event = described_class.verify(body, { 'Finatic-Signature' => sign(body) }, 'whsec_test')
     expect(event).not_to be_known_event_type
     expect(event['newField']).to eq(1)
   end
@@ -84,25 +71,25 @@ RSpec.describe FinaticServer::Webhooks do
   {
     'not json' => ['not json', 'invalid_payload'],
     'array' => ['[1,2]', 'invalid_payload'],
-    'no createdAt' => ['{"eventId":"e"}', 'missing_timestamp'],
     'bad model' => ['{"createdAt":"2026-12-12T15:04:05Z","eventId":"e"}', 'invalid_payload']
   }.each do |name, (body, reason)|
     it "rejects #{name} with #{reason}" do
-      got = reason_of { described_class.verify(body, { 'Finatic-Signature' => sign(body) }, 'whsec_test', now: Time.utc(2026, 12, 12, 15, 4, 5)) }
-      expect(got).to eq(reason)
+      expect(reason_of { described_class.verify(body, { 'Finatic-Signature' => sign(body) }, 'whsec_test') }).to eq(reason)
     end
   end
 
-  it 'requires fillsCreated on account.orders.updated summaries' do
+  it 'keeps decimals exact in the verified body' do
     body = '{"companyAccountId":"c","createdAt":"2026-12-12T15:04:05Z","environment":"live","eventId":"evt_1",' \
-           '"eventType":"account.orders.updated","resource":{"accountId":"a","grantId":"g","resourceId":"r","resourceType":"orders"},' \
-           '"data":{"batchId":"b","origin":"poll","completedAt":"2026-12-12T15:04:05Z","changeCounts":{"created":1,"updated":0,"deleted":0,"unchanged":0},' \
-           '"result":{"resourceUrl":"/api/v1/accounts/a/orders","cursor":"c"}}}'
-    expect(reason_of { described_class.verify(body, { 'Finatic-Signature' => sign(body) }, 'whsec_test', tolerance: nil) }).to eq('invalid_payload')
+           '"eventType":"account.position.updated","resource":{"resourceId":"r","resourceType":"positions"},' \
+           '"data":{"quantity":0.000000000000000001,"count":3}}'
+    event = described_class.verify(body, { 'Finatic-Signature' => sign(body) }, 'whsec_test')
+    expect(event.data['quantity']).to eq(BigDecimal('0.000000000000000001'))
+    expect(event.data['count']).to eq(3)
   end
 
   it 'refuses an empty secret and a parsed body' do
     expect { described_class.verify('{}', {}, '') }.to raise_error(ArgumentError)
+    expect { described_class.verify('{}', {}, []) }.to raise_error(ArgumentError)
     expect { described_class.verify({}, {}, 's') }.to raise_error(TypeError)
   end
 end

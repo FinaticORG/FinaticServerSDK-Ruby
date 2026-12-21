@@ -19,6 +19,83 @@ module FinaticServer
     def initialize(api_client = ApiClient.default)
       @api_client = api_client
     end
+    # Create Webhook Redelivery
+    # Re-send stored events to this endpoint, by event id or time range.
+    # @param subscription_id [String] 
+    # @param fdx_webhook_redelivery_create [FDXWebhookRedeliveryCreate] 
+    # @param [Hash] opts the optional parameters
+    # @option opts [String] :x_finatic_environment 
+    # @return [FDXWebhookRedeliveryEnvelope]
+    def create_webhook_redelivery(subscription_id, fdx_webhook_redelivery_create, opts = {})
+      data, _status_code, _headers = create_webhook_redelivery_with_http_info(subscription_id, fdx_webhook_redelivery_create, opts)
+      data
+    end
+
+    # Create Webhook Redelivery
+    # Re-send stored events to this endpoint, by event id or time range.
+    # @param subscription_id [String] 
+    # @param fdx_webhook_redelivery_create [FDXWebhookRedeliveryCreate] 
+    # @param [Hash] opts the optional parameters
+    # @option opts [String] :x_finatic_environment 
+    # @return [Array<(FDXWebhookRedeliveryEnvelope, Integer, Hash)>] FDXWebhookRedeliveryEnvelope data, response status code and response headers
+    def create_webhook_redelivery_with_http_info(subscription_id, fdx_webhook_redelivery_create, opts = {})
+      if @api_client.config.debugging
+        @api_client.config.logger.debug 'Calling API: WebhooksApi.create_webhook_redelivery ...'
+      end
+      # verify the required parameter 'subscription_id' is set
+      if @api_client.config.client_side_validation && subscription_id.nil?
+        fail ArgumentError, "Missing the required parameter 'subscription_id' when calling WebhooksApi.create_webhook_redelivery"
+      end
+      # verify the required parameter 'fdx_webhook_redelivery_create' is set
+      if @api_client.config.client_side_validation && fdx_webhook_redelivery_create.nil?
+        fail ArgumentError, "Missing the required parameter 'fdx_webhook_redelivery_create' when calling WebhooksApi.create_webhook_redelivery"
+      end
+      # resource path
+      local_var_path = '/api/v1/webhooks/subscriptions/{subscriptionId}/redeliveries'.sub('{' + 'subscriptionId' + '}', CGI.escape(subscription_id.to_s))
+
+      # query parameters
+      query_params = opts[:query_params] || {}
+
+      # header parameters
+      header_params = opts[:header_params] || {}
+      # HTTP header 'Accept' (if needed)
+      header_params['Accept'] = @api_client.select_header_accept(['application/json']) unless header_params['Accept']
+      # HTTP header 'Content-Type'
+      content_type = @api_client.select_header_content_type(['application/json'])
+      if !content_type.nil?
+          header_params['Content-Type'] = content_type
+      end
+      header_params[:'X-Finatic-Environment'] = opts[:'x_finatic_environment'] if !opts[:'x_finatic_environment'].nil?
+
+      # form parameters
+      form_params = opts[:form_params] || {}
+
+      # http body (model)
+      post_body = opts[:debug_body] || @api_client.object_to_http_body(fdx_webhook_redelivery_create)
+
+      # return_type
+      return_type = opts[:debug_return_type] || 'FDXWebhookRedeliveryEnvelope'
+
+      # auth_names
+      auth_names = opts[:debug_auth_names] || ['FinaticSession', 'FinaticSessionBearer']
+
+      new_options = opts.merge(
+        :operation => :"WebhooksApi.create_webhook_redelivery",
+        :header_params => header_params,
+        :query_params => query_params,
+        :form_params => form_params,
+        :body => post_body,
+        :auth_names => auth_names,
+        :return_type => return_type
+      )
+
+      data, status_code, headers = @api_client.call_api(:POST, local_var_path, new_options)
+      if @api_client.config.debugging
+        @api_client.config.logger.debug "API called: WebhooksApi#create_webhook_redelivery\nData: #{data.inspect}\nStatus code: #{status_code}\nHeaders: #{headers}"
+      end
+      return data, status_code, headers
+    end
+
     # Create Webhook Subscription
     # Create a webhook subscription for the current company account.
     # @param fdx_webhook_subscription_create [FDXWebhookSubscriptionCreate] 
@@ -210,6 +287,144 @@ module FinaticServer
       return data, status_code, headers
     end
 
+    # Get Webhook Redelivery
+    # Progress of one redelivery request.
+    # @param subscription_id [String] 
+    # @param redelivery_id [String] 
+    # @param [Hash] opts the optional parameters
+    # @option opts [String] :x_finatic_environment 
+    # @return [FDXWebhookRedeliveryEnvelope]
+    def get_webhook_redelivery(subscription_id, redelivery_id, opts = {})
+      data, _status_code, _headers = get_webhook_redelivery_with_http_info(subscription_id, redelivery_id, opts)
+      data
+    end
+
+    # Get Webhook Redelivery
+    # Progress of one redelivery request.
+    # @param subscription_id [String] 
+    # @param redelivery_id [String] 
+    # @param [Hash] opts the optional parameters
+    # @option opts [String] :x_finatic_environment 
+    # @return [Array<(FDXWebhookRedeliveryEnvelope, Integer, Hash)>] FDXWebhookRedeliveryEnvelope data, response status code and response headers
+    def get_webhook_redelivery_with_http_info(subscription_id, redelivery_id, opts = {})
+      if @api_client.config.debugging
+        @api_client.config.logger.debug 'Calling API: WebhooksApi.get_webhook_redelivery ...'
+      end
+      # verify the required parameter 'subscription_id' is set
+      if @api_client.config.client_side_validation && subscription_id.nil?
+        fail ArgumentError, "Missing the required parameter 'subscription_id' when calling WebhooksApi.get_webhook_redelivery"
+      end
+      # verify the required parameter 'redelivery_id' is set
+      if @api_client.config.client_side_validation && redelivery_id.nil?
+        fail ArgumentError, "Missing the required parameter 'redelivery_id' when calling WebhooksApi.get_webhook_redelivery"
+      end
+      # resource path
+      local_var_path = '/api/v1/webhooks/subscriptions/{subscriptionId}/redeliveries/{redelivery_id}'.sub('{' + 'subscriptionId' + '}', CGI.escape(subscription_id.to_s)).sub('{' + 'redelivery_id' + '}', CGI.escape(redelivery_id.to_s))
+
+      # query parameters
+      query_params = opts[:query_params] || {}
+
+      # header parameters
+      header_params = opts[:header_params] || {}
+      # HTTP header 'Accept' (if needed)
+      header_params['Accept'] = @api_client.select_header_accept(['application/json']) unless header_params['Accept']
+      header_params[:'X-Finatic-Environment'] = opts[:'x_finatic_environment'] if !opts[:'x_finatic_environment'].nil?
+
+      # form parameters
+      form_params = opts[:form_params] || {}
+
+      # http body (model)
+      post_body = opts[:debug_body]
+
+      # return_type
+      return_type = opts[:debug_return_type] || 'FDXWebhookRedeliveryEnvelope'
+
+      # auth_names
+      auth_names = opts[:debug_auth_names] || ['FinaticSession', 'FinaticSessionBearer']
+
+      new_options = opts.merge(
+        :operation => :"WebhooksApi.get_webhook_redelivery",
+        :header_params => header_params,
+        :query_params => query_params,
+        :form_params => form_params,
+        :body => post_body,
+        :auth_names => auth_names,
+        :return_type => return_type
+      )
+
+      data, status_code, headers = @api_client.call_api(:GET, local_var_path, new_options)
+      if @api_client.config.debugging
+        @api_client.config.logger.debug "API called: WebhooksApi#get_webhook_redelivery\nData: #{data.inspect}\nStatus code: #{status_code}\nHeaders: #{headers}"
+      end
+      return data, status_code, headers
+    end
+
+    # List Webhook Redeliveries
+    # Recent redelivery requests for this endpoint with their progress.
+    # @param subscription_id [String] 
+    # @param [Hash] opts the optional parameters
+    # @option opts [String] :x_finatic_environment 
+    # @return [FDXWebhookRedeliveryListEnvelope]
+    def list_webhook_redeliveries(subscription_id, opts = {})
+      data, _status_code, _headers = list_webhook_redeliveries_with_http_info(subscription_id, opts)
+      data
+    end
+
+    # List Webhook Redeliveries
+    # Recent redelivery requests for this endpoint with their progress.
+    # @param subscription_id [String] 
+    # @param [Hash] opts the optional parameters
+    # @option opts [String] :x_finatic_environment 
+    # @return [Array<(FDXWebhookRedeliveryListEnvelope, Integer, Hash)>] FDXWebhookRedeliveryListEnvelope data, response status code and response headers
+    def list_webhook_redeliveries_with_http_info(subscription_id, opts = {})
+      if @api_client.config.debugging
+        @api_client.config.logger.debug 'Calling API: WebhooksApi.list_webhook_redeliveries ...'
+      end
+      # verify the required parameter 'subscription_id' is set
+      if @api_client.config.client_side_validation && subscription_id.nil?
+        fail ArgumentError, "Missing the required parameter 'subscription_id' when calling WebhooksApi.list_webhook_redeliveries"
+      end
+      # resource path
+      local_var_path = '/api/v1/webhooks/subscriptions/{subscriptionId}/redeliveries'.sub('{' + 'subscriptionId' + '}', CGI.escape(subscription_id.to_s))
+
+      # query parameters
+      query_params = opts[:query_params] || {}
+
+      # header parameters
+      header_params = opts[:header_params] || {}
+      # HTTP header 'Accept' (if needed)
+      header_params['Accept'] = @api_client.select_header_accept(['application/json']) unless header_params['Accept']
+      header_params[:'X-Finatic-Environment'] = opts[:'x_finatic_environment'] if !opts[:'x_finatic_environment'].nil?
+
+      # form parameters
+      form_params = opts[:form_params] || {}
+
+      # http body (model)
+      post_body = opts[:debug_body]
+
+      # return_type
+      return_type = opts[:debug_return_type] || 'FDXWebhookRedeliveryListEnvelope'
+
+      # auth_names
+      auth_names = opts[:debug_auth_names] || ['FinaticSession', 'FinaticSessionBearer']
+
+      new_options = opts.merge(
+        :operation => :"WebhooksApi.list_webhook_redeliveries",
+        :header_params => header_params,
+        :query_params => query_params,
+        :form_params => form_params,
+        :body => post_body,
+        :auth_names => auth_names,
+        :return_type => return_type
+      )
+
+      data, status_code, headers = @api_client.call_api(:GET, local_var_path, new_options)
+      if @api_client.config.debugging
+        @api_client.config.logger.debug "API called: WebhooksApi#list_webhook_redeliveries\nData: #{data.inspect}\nStatus code: #{status_code}\nHeaders: #{headers}"
+      end
+      return data, status_code, headers
+    end
+
     # List Webhook Subscriptions
     # List webhook subscriptions for the current company account.
     # @param [Hash] opts the optional parameters
@@ -266,6 +481,72 @@ module FinaticServer
       data, status_code, headers = @api_client.call_api(:GET, local_var_path, new_options)
       if @api_client.config.debugging
         @api_client.config.logger.debug "API called: WebhooksApi#list_webhook_subscriptions\nData: #{data.inspect}\nStatus code: #{status_code}\nHeaders: #{headers}"
+      end
+      return data, status_code, headers
+    end
+
+    # Resume Webhook Subscription
+    # Resume delivery to an endpoint Finatic paused after repeated failures.
+    # @param subscription_id [String] 
+    # @param [Hash] opts the optional parameters
+    # @option opts [String] :x_finatic_environment 
+    # @return [FDXWebhookSubscriptionEnvelope]
+    def resume_webhook_subscription(subscription_id, opts = {})
+      data, _status_code, _headers = resume_webhook_subscription_with_http_info(subscription_id, opts)
+      data
+    end
+
+    # Resume Webhook Subscription
+    # Resume delivery to an endpoint Finatic paused after repeated failures.
+    # @param subscription_id [String] 
+    # @param [Hash] opts the optional parameters
+    # @option opts [String] :x_finatic_environment 
+    # @return [Array<(FDXWebhookSubscriptionEnvelope, Integer, Hash)>] FDXWebhookSubscriptionEnvelope data, response status code and response headers
+    def resume_webhook_subscription_with_http_info(subscription_id, opts = {})
+      if @api_client.config.debugging
+        @api_client.config.logger.debug 'Calling API: WebhooksApi.resume_webhook_subscription ...'
+      end
+      # verify the required parameter 'subscription_id' is set
+      if @api_client.config.client_side_validation && subscription_id.nil?
+        fail ArgumentError, "Missing the required parameter 'subscription_id' when calling WebhooksApi.resume_webhook_subscription"
+      end
+      # resource path
+      local_var_path = '/api/v1/webhooks/subscriptions/{subscriptionId}/resume'.sub('{' + 'subscriptionId' + '}', CGI.escape(subscription_id.to_s))
+
+      # query parameters
+      query_params = opts[:query_params] || {}
+
+      # header parameters
+      header_params = opts[:header_params] || {}
+      # HTTP header 'Accept' (if needed)
+      header_params['Accept'] = @api_client.select_header_accept(['application/json']) unless header_params['Accept']
+      header_params[:'X-Finatic-Environment'] = opts[:'x_finatic_environment'] if !opts[:'x_finatic_environment'].nil?
+
+      # form parameters
+      form_params = opts[:form_params] || {}
+
+      # http body (model)
+      post_body = opts[:debug_body]
+
+      # return_type
+      return_type = opts[:debug_return_type] || 'FDXWebhookSubscriptionEnvelope'
+
+      # auth_names
+      auth_names = opts[:debug_auth_names] || ['FinaticSession', 'FinaticSessionBearer']
+
+      new_options = opts.merge(
+        :operation => :"WebhooksApi.resume_webhook_subscription",
+        :header_params => header_params,
+        :query_params => query_params,
+        :form_params => form_params,
+        :body => post_body,
+        :auth_names => auth_names,
+        :return_type => return_type
+      )
+
+      data, status_code, headers = @api_client.call_api(:POST, local_var_path, new_options)
+      if @api_client.config.debugging
+        @api_client.config.logger.debug "API called: WebhooksApi#resume_webhook_subscription\nData: #{data.inspect}\nStatus code: #{status_code}\nHeaders: #{headers}"
       end
       return data, status_code, headers
     end
@@ -332,6 +613,79 @@ module FinaticServer
       data, status_code, headers = @api_client.call_api(:POST, local_var_path, new_options)
       if @api_client.config.debugging
         @api_client.config.logger.debug "API called: WebhooksApi#revoke_webhook_subscription\nData: #{data.inspect}\nStatus code: #{status_code}\nHeaders: #{headers}"
+      end
+      return data, status_code, headers
+    end
+
+    # Rotate Webhook Subscription Secret
+    # Rotate the signing secret; the new secret is returned once.  The previous secret stays valid for `overlapHours` (default 24): each delivery then also carries `Finatic-Signature-Previous`.
+    # @param subscription_id [String] 
+    # @param [Hash] opts the optional parameters
+    # @option opts [String] :x_finatic_environment 
+    # @option opts [FDXWebhookSecretRotate] :fdx_webhook_secret_rotate 
+    # @return [FDXWebhookSubscriptionEnvelope]
+    def rotate_webhook_secret(subscription_id, opts = {})
+      data, _status_code, _headers = rotate_webhook_secret_with_http_info(subscription_id, opts)
+      data
+    end
+
+    # Rotate Webhook Subscription Secret
+    # Rotate the signing secret; the new secret is returned once.  The previous secret stays valid for &#x60;overlapHours&#x60; (default 24): each delivery then also carries &#x60;Finatic-Signature-Previous&#x60;.
+    # @param subscription_id [String] 
+    # @param [Hash] opts the optional parameters
+    # @option opts [String] :x_finatic_environment 
+    # @option opts [FDXWebhookSecretRotate] :fdx_webhook_secret_rotate 
+    # @return [Array<(FDXWebhookSubscriptionEnvelope, Integer, Hash)>] FDXWebhookSubscriptionEnvelope data, response status code and response headers
+    def rotate_webhook_secret_with_http_info(subscription_id, opts = {})
+      if @api_client.config.debugging
+        @api_client.config.logger.debug 'Calling API: WebhooksApi.rotate_webhook_secret ...'
+      end
+      # verify the required parameter 'subscription_id' is set
+      if @api_client.config.client_side_validation && subscription_id.nil?
+        fail ArgumentError, "Missing the required parameter 'subscription_id' when calling WebhooksApi.rotate_webhook_secret"
+      end
+      # resource path
+      local_var_path = '/api/v1/webhooks/subscriptions/{subscriptionId}/rotate-secret'.sub('{' + 'subscriptionId' + '}', CGI.escape(subscription_id.to_s))
+
+      # query parameters
+      query_params = opts[:query_params] || {}
+
+      # header parameters
+      header_params = opts[:header_params] || {}
+      # HTTP header 'Accept' (if needed)
+      header_params['Accept'] = @api_client.select_header_accept(['application/json']) unless header_params['Accept']
+      # HTTP header 'Content-Type'
+      content_type = @api_client.select_header_content_type(['application/json'])
+      if !content_type.nil?
+          header_params['Content-Type'] = content_type
+      end
+      header_params[:'X-Finatic-Environment'] = opts[:'x_finatic_environment'] if !opts[:'x_finatic_environment'].nil?
+
+      # form parameters
+      form_params = opts[:form_params] || {}
+
+      # http body (model)
+      post_body = opts[:debug_body] || @api_client.object_to_http_body(opts[:'fdx_webhook_secret_rotate'])
+
+      # return_type
+      return_type = opts[:debug_return_type] || 'FDXWebhookSubscriptionEnvelope'
+
+      # auth_names
+      auth_names = opts[:debug_auth_names] || ['FinaticSession', 'FinaticSessionBearer']
+
+      new_options = opts.merge(
+        :operation => :"WebhooksApi.rotate_webhook_secret",
+        :header_params => header_params,
+        :query_params => query_params,
+        :form_params => form_params,
+        :body => post_body,
+        :auth_names => auth_names,
+        :return_type => return_type
+      )
+
+      data, status_code, headers = @api_client.call_api(:POST, local_var_path, new_options)
+      if @api_client.config.debugging
+        @api_client.config.logger.debug "API called: WebhooksApi#rotate_webhook_secret\nData: #{data.inspect}\nStatus code: #{status_code}\nHeaders: #{headers}"
       end
       return data, status_code, headers
     end

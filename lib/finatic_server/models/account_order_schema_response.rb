@@ -27,6 +27,9 @@ module FinaticServer
     # Account-scoped Event Contract capability axes.
     attr_accessor :event_contract
 
+    # Order features keyed by asset class: extendedHours, overnight24h, fractional, notional, shortSelling, tradingSessions, timeInForce (null = not verified).
+    attr_accessor :order_features_by_asset_class
+
     # Developer-facing normalized order JSON Schema.
     attr_accessor :order_schema
 
@@ -62,6 +65,7 @@ module FinaticServer
         :'broker_id' => :'brokerId',
         :'broker_wire_schema' => :'brokerWireSchema',
         :'event_contract' => :'eventContract',
+        :'order_features_by_asset_class' => :'orderFeaturesByAssetClass',
         :'order_schema' => :'orderSchema',
         :'supported_order_types_by_asset_class' => :'supportedOrderTypesByAssetClass'
       }
@@ -84,6 +88,7 @@ module FinaticServer
         :'broker_id' => :'String',
         :'broker_wire_schema' => :'Hash<String, Object>',
         :'event_contract' => :'EventContractCapabilityResponse',
+        :'order_features_by_asset_class' => :'Hash<String, Hash<String, Object>>',
         :'order_schema' => :'Hash<String, Object>',
         :'supported_order_types_by_asset_class' => :'Hash<String, Array<String>>'
       }
@@ -138,6 +143,14 @@ module FinaticServer
         self.event_contract = nil
       end
 
+      if attributes.key?(:'order_features_by_asset_class')
+        if (value = attributes[:'order_features_by_asset_class']).is_a?(Hash)
+          self.order_features_by_asset_class = value
+        end
+      else
+        self.order_features_by_asset_class = nil
+      end
+
       if attributes.key?(:'order_schema')
         if (value = attributes[:'order_schema']).is_a?(Hash)
           self.order_schema = value
@@ -172,6 +185,10 @@ module FinaticServer
         invalid_properties.push('invalid value for "event_contract", event_contract cannot be nil.')
       end
 
+      if @order_features_by_asset_class.nil?
+        invalid_properties.push('invalid value for "order_features_by_asset_class", order_features_by_asset_class cannot be nil.')
+      end
+
       if @order_schema.nil?
         invalid_properties.push('invalid value for "order_schema", order_schema cannot be nil.')
       end
@@ -192,6 +209,7 @@ module FinaticServer
       return false unless action_validator.valid?(@action)
       return false if @broker_id.nil?
       return false if @event_contract.nil?
+      return false if @order_features_by_asset_class.nil?
       return false if @order_schema.nil?
       return false if @supported_order_types_by_asset_class.nil?
       true
@@ -228,6 +246,16 @@ module FinaticServer
     end
 
     # Custom attribute writer method with validation
+    # @param [Object] order_features_by_asset_class Value to be assigned
+    def order_features_by_asset_class=(order_features_by_asset_class)
+      if order_features_by_asset_class.nil?
+        fail ArgumentError, 'order_features_by_asset_class cannot be nil'
+      end
+
+      @order_features_by_asset_class = order_features_by_asset_class
+    end
+
+    # Custom attribute writer method with validation
     # @param [Object] order_schema Value to be assigned
     def order_schema=(order_schema)
       if order_schema.nil?
@@ -256,6 +284,7 @@ module FinaticServer
           broker_id == o.broker_id &&
           broker_wire_schema == o.broker_wire_schema &&
           event_contract == o.event_contract &&
+          order_features_by_asset_class == o.order_features_by_asset_class &&
           order_schema == o.order_schema &&
           supported_order_types_by_asset_class == o.supported_order_types_by_asset_class
     end
@@ -269,7 +298,7 @@ module FinaticServer
     # Calculates hash code according to all attributes.
     # @return [Integer] Hash code
     def hash
-      [action, broker_id, broker_wire_schema, event_contract, order_schema, supported_order_types_by_asset_class].hash
+      [action, broker_id, broker_wire_schema, event_contract, order_features_by_asset_class, order_schema, supported_order_types_by_asset_class].hash
     end
 
     # Builds the object from hash

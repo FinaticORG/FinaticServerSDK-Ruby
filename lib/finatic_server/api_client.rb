@@ -11,6 +11,7 @@ Generator version: 7.18.0
 =end
 
 require 'date'
+require 'bigdecimal'
 require 'json'
 require 'logger'
 require 'tempfile'
@@ -58,7 +59,7 @@ module FinaticServer
         end
 
         if config.debugging
-          config.logger.debug "HTTP response body ~BEGIN~\n#{response.body}\n~END~\n"
+          config.logger.debug "HTTP response body: #{response.body.to_s.bytesize} bytes (not logged: may hold secrets)"
         end
 
         unless response.success?
@@ -111,7 +112,7 @@ module FinaticServer
       if [:post, :patch, :put, :delete].include?(http_method)
         req_body = build_request_body(header_params, form_params, opts[:body])
         if config.debugging
-          config.logger.debug "HTTP request body param ~BEGIN~\n#{req_body}\n~END~\n"
+          config.logger.debug "HTTP request body: #{req_body.to_s.bytesize} bytes (not logged: may hold secrets)"
         end
       end
       request.headers = header_params
@@ -275,7 +276,7 @@ module FinaticServer
       fail "Content-Type is not supported: #{content_type}" unless json_mime?(content_type)
 
       begin
-        data = JSON.parse("[#{body}]", :symbolize_names => true)[0]
+        data = JSON.parse("[#{body}]", :symbolize_names => true, :decimal_class => BigDecimal)[0]
       rescue JSON::ParserError => e
         if %w(String Date Time).include?(return_type)
           data = body

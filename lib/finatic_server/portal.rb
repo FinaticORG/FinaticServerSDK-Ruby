@@ -18,7 +18,8 @@ module FinaticServer
     def build_url(portal_url, theme: nil, brokers: nil, kind: nil, asset_classes: nil, asset_types: nil,
                   capabilities: nil, stage: nil, email: nil, mode: nil)
       uri = URI.parse(portal_url.to_s)
-      raise ArgumentError, "finatic: invalid portal URL received from API: #{portal_url.inspect}" unless uri.scheme && uri.host
+      # The URL is a secret, so the error never quotes it.
+      raise ArgumentError, 'finatic: invalid portal URL received from API' unless uri.scheme && uri.host
 
       params = URI.decode_www_form(uri.query || '')
       set = lambda do |key, value|
@@ -43,7 +44,7 @@ module FinaticServer
       uri.query = URI.encode_www_form(params)
       uri.to_s
     rescue URI::InvalidURIError
-      raise ArgumentError, "finatic: invalid portal URL received from API: #{portal_url.inspect}"
+      raise ArgumentError, 'finatic: invalid portal URL received from API'
     end
 
     def dedupe(values)

@@ -80,15 +80,22 @@ carry the SDK header, environment and retry policy.
 ## Place an order (idempotency key)
 
 Fetch the broker schema, then send an idempotent command. The order is a plain
-Hash: provider-specific fields are sent unchanged inside `{"order": ...}`.
+Hash with the wire field names (`symbol`, `assetType`, `orderType`, `action`,
+`orderQty`, `price`, `stopPrice`, `timeInForce`); provider-specific fields are
+sent unchanged inside `{"order": ...}`. Send prices and quantities as decimal
+strings (`'190.50'`) or `BigDecimal('190.50')` so they stay exact; build sums with `BigDecimal`, not float arithmetic; a `Float` is still accepted and sent as its shortest round-trip digits; amounts are written as exact JSON numbers, never quoted text
+(`0.1 + 0.2`). Responses give money back as strings or `BigDecimal`, never `Float`. A known `assetType`, including the uppercase
+read-model names (`EQUITY`, `OPTION`), is sent as the lowercase wire value.
 
 ```ruby
 schema = client.accounts_api.get_order_schemas(account_id, 'place')
 key = FinaticServer.new_idempotency_key # keep it with your order record so a retry reuses it
 result = client.place_order(account_id,
-                            { symbol: 'AAPL', assetType: 'equity', orderType: 'market', action: 'buy', orderQty: 1, timeInForce: 'day' },
+                            { symbol: 'AAPL', assetType: 'equity', orderType: 'limit', action: 'buy', orderQty: '1',
+                              price: '190.50', timeInForce: 'day' },
                             idempotency_key: key)
-client.modify_order(account_id, order_id, { limitPrice: '190.10' }, idempotency_key: FinaticServer.new_idempotency_key)
+# Modify sends only the changed fields, with their wire names: orderQty, price, stopPrice, timeInForce.
+client.modify_order(account_id, order_id, { price: '190.10', orderQty: '2' }, idempotency_key: FinaticServer.new_idempotency_key)
 client.cancel_order(account_id, order_id, idempotency_key: FinaticServer.new_idempotency_key)
 ```
 
@@ -129,22 +136,28 @@ puts event.event_type, event.event_id
   Rack env (`HTTP_FINATIC_SIGNATURE`).
 - **Deduplicate on `eventId`.** Delivery is at-least-once: retries and
   redeliveries send the same `eventId` and `createdAt`.
-- **Replay window.** The `Finatic-Timestamp` header is not signed, so the
-  window is measured from the signed body's `createdAt`. Pass
-  `tolerance: nil` (or `0`) for a manual redelivery of an old event and rely
-  on `eventId` deduplication.
+- **Signing (v2) and replay window.** Each delivery carries a signed send-time
+  timestamp: `Finatic-Signature-Timestamp` (Unix seconds of this attempt) and
+  `Finatic-Signature-V2: v2=<hex>`, an HMAC-SHA256 of `"<timestamp>.<raw body>"`.
+  The window (default 300 s, `tolerance:`) is checked against that signed send
+  time, never against the event time, so a late or backlog delivery that is
+  retried is still accepted. Pass `tolerance: nil` (or `0`) to skip it. The
+  legacy `Finatic-Signature: sha256=<hex>` header is still sent and is verified
+  when a delivery has no v2 headers (no window applies then). A delivery with
+  only one of the two v2 headers is rejected.
+- **Secret rotation.** `secret` may be an Array: `Webhooks.verify(body, headers, [new_secret, old_secret])`.
+  A delivery is accepted if any listed secret matches any signature entry
+  (during a rotation Finatic sends one entry per active secret).
 - Failure reasons are stable: `missing_signature`, `invalid_signature_format`,
-  `signature_mismatch`, `invalid_payload`, `missing_timestamp`,
-  `timestamp_outside_tolerance`.
+  `signature_mismatch`, `invalid_payload`, `timestamp_outside_tolerance`.
 - An `eventType` newer than this SDK is accepted (`event.known_event_type?`
-  is then false); unknown fields stay in `event.to_h`. Grouped-sync events
-  (`account.orders.updated`, `account.transactions.updated`) carry the decoded
-  `FinaticServer::FDXSyncSummaryData` in `event.sync_summary`;
-  `Webhooks.decode_grouped_sync` decodes an already-parsed payload.
+  is then false); unknown fields stay in `event.to_h`, and `event.data` is the
+  body data whatever its shape.
+  Summary events (`account.orders.updated`, `account.transactions.updated`) no longer exist: use the per-item `order.*` and `account.transaction.created` events, and `account.sync.succeeded` for the first sync.
 
 The tests verify deliveries signed by the Finatic webhook sender
-(`tests/fixtures/webhook-signature-fixtures.json`, shared with the Python and
-Node SDKs).
+(`tests/fixtures/webhook-signature-fixtures.json`, shared byte-for-byte with all
+server SDKs).
 
 ## Errors and retries
 
@@ -182,8 +195,8 @@ client.paginate(limit: 100) { |opts| client.accounts_api.list_orders('acct_123',
 its envelope. Token mode follows `meta.next_page_token`, offset mode follows
 `meta.next_offset`; iteration stops when `has_more` is false, on a repeated
 token or a non-advancing offset, and an error page raises `FinaticAPIError`.
-`each_order`, `each_position`, `each_balance`, `each_transaction`,
-`each_account_resource` and `each_order_fill` are built on it.
+`each_order`, `each_position`, `each_balance`, `each_transaction` and
+`each_order_fill` are built on it.
 
 ## Realtime (beta)
 
@@ -200,7 +213,7 @@ rt = client.realtime
 rt.on_status_change { |status, error| puts "realtime #{status} #{error&.message}" }
 rt.on_error { |error| warn "#{error.code}: #{error.message}" }
 rt.on_resume_gap { |gap| reload_state_through_rest }
-sub = rt.subscribe(events: ['account.orders.updated'], accounts: [account_id]) do |message|
+sub = rt.subscribe(events: ['order.created'], accounts: [account_id]) do |message|
   puts "#{message.sequence} #{message.event['eventType']}"
 end
 sub.unsubscribe # the socket closes with the last subscription; rt.close also works
@@ -231,15 +244,25 @@ tell which SDK versions are in use. It carries no user data.
 | `lib/finatic_server/{api,models}/`, `api_client.rb`, `configuration.rb` | Generated from the FinaticAPI OpenAPI contract (openapi-generator 7.18.0) |
 | `spec/` | Pinned FinaticAPI artifact (+ sha256 provenance) and the curated server spec |
 | `tests/` | RSpec suite and the shared webhook fixtures |
-| `scripts/` | `generate.sh`, `check_drift.sh`, `pull_spec.sh`, release helpers |
+| `scripts/` | `generate.sh`, `tooling.sh` (shared sdk-tooling: curate, drift, pull, version, changelog) |
+
+## Hand-written vs generated files
+
+| Kind | Files |
+|------|-------|
+| Hand-written (edit these) | `lib/finatic_server/`: `client`, `sdk`, `sdk_info`, `retry_middleware`, `pagination`, `portal`, `realtime`, `webhooks`, `webhook_event_types`, `errors`, `redaction`, `decimal_fields`; plus `lib/finatic_server.rb` and `version.rb` (hand-maintained entry points) |
+| Generated from the FinaticAPI OpenAPI contract (do not edit; regenerate with `scripts/generate.sh`) | `lib/finatic_server/{api,models}/**`, `api_client.rb`, `api_error.rb`, `api_model_base.rb`, `configuration.rb` |
+| Pinned spec | `spec/` (artifact, provenance, curated server spec) |
+
+`.gitattributes` marks the generated paths `linguist-generated`, so GitHub collapses them in diffs and leaves them out of language statistics. Keep it in step with this table when generated paths change.
 
 ## Common commands
 
 | Task | Command |
 |------|---------|
-| Test | `bundle exec rspec` |
+| Test | `bundle exec rspec` (SimpleCov gate on hand-written code: 96% line, 80% branch; report in `coverage/`) |
 | Regenerate | `scripts/generate.sh` (needs Docker) |
-| Drift check | `scripts/check_drift.sh` |
+| Drift check | `scripts/tooling.sh check_drift` |
 | Smoke vs mock | `mock/run.sh server && bundle exec ruby examples/smoke.rb` |
 
 ## Documentation

@@ -16,17 +16,29 @@ require 'time'
 module FinaticServer
   # How much of the trading the estimate covers.
   class RealizedPnlCoverage < ApiModelBase
+    # Our P&L for the day and week the broker reports its own realized P&L for (Tradovate, NinjaTrader), next to the broker's figure. A status of differs means fills are likely missing and makes sufficient false.
+    attr_accessor :broker_checks
+
     attr_accessor :coverage_ratio
 
     # First and last fill of the included instruments.
     attr_accessor :date_range
 
+    # Every fill left out of the totals, grouped by reason, so a client can say why instead of implying a position mismatch.
+    attr_accessor :exclusions
+
     attr_accessor :fills_excluded
+
+    # Fills of futures contracts that expired and settled in cash without a closing fill (reason expired_no_settlement). They are not in the totals, are not counted as missing history in coverageRatio, and are not part of fillsExcluded.
+    attr_accessor :fills_expired_unsettled
 
     attr_accessor :fills_included
 
-    # Fills of asset classes we do not compute (futures, forex, CFDs and others); they count against coverage.
+    # Fills of asset classes we do not compute (forex, CFDs and others); they count against coverage (reason asset_type_not_supported).
     attr_accessor :fills_not_computed
+
+    # Fills in the totals whose commission we do not hold. Their P&L is before fees, so realizedPnl is not net of fees for them (stats.feesComplete is false).
+    attr_accessor :fills_without_fee
 
     attr_accessor :instruments_excluded
 
@@ -35,7 +47,7 @@ module FinaticServer
     # Ratio below which the headline figure is not shown.
     attr_accessor :min_coverage_ratio
 
-    # True when coverageRatio reaches minCoverageRatio. When false, clients should not show realized P&L or win rate as a headline (the fills and the breakdown stay available).
+    # True when coverageRatio reaches minCoverageRatio, the expired unsettled share is small and no brokerChecks entry differs. When false, clients should not show realized P&L or win rate as a headline (the fills and the breakdown stay available).
     attr_accessor :sufficient
 
     # Instruments excluded from the headline totals because our fills-derived position or cost basis does not reconcile with the broker's. Reported here, never netted into totals.
@@ -44,11 +56,15 @@ module FinaticServer
     # Attribute mapping from ruby-style variable name to JSON key.
     def self.attribute_map
       {
+        :'broker_checks' => :'brokerChecks',
         :'coverage_ratio' => :'coverageRatio',
         :'date_range' => :'dateRange',
+        :'exclusions' => :'exclusions',
         :'fills_excluded' => :'fillsExcluded',
+        :'fills_expired_unsettled' => :'fillsExpiredUnsettled',
         :'fills_included' => :'fillsIncluded',
         :'fills_not_computed' => :'fillsNotComputed',
+        :'fills_without_fee' => :'fillsWithoutFee',
         :'instruments_excluded' => :'instrumentsExcluded',
         :'instruments_included' => :'instrumentsIncluded',
         :'min_coverage_ratio' => :'minCoverageRatio',
@@ -70,14 +86,18 @@ module FinaticServer
     # Attribute type mapping.
     def self.openapi_types
       {
-        :'coverage_ratio' => :'Float',
+        :'broker_checks' => :'Array<BrokerRealizedCheck>',
+        :'coverage_ratio' => :'String',
         :'date_range' => :'CoverageDateRange',
+        :'exclusions' => :'Array<CoverageExclusion>',
         :'fills_excluded' => :'Integer',
+        :'fills_expired_unsettled' => :'Integer',
         :'fills_included' => :'Integer',
         :'fills_not_computed' => :'Integer',
+        :'fills_without_fee' => :'Integer',
         :'instruments_excluded' => :'Integer',
         :'instruments_included' => :'Integer',
-        :'min_coverage_ratio' => :'Float',
+        :'min_coverage_ratio' => :'String',
         :'sufficient' => :'Boolean',
         :'unreconciled_instruments' => :'Array<UnreconciledInstrument>'
       }
@@ -106,6 +126,12 @@ module FinaticServer
         h[k.to_sym] = v
       }
 
+      if attributes.key?(:'broker_checks')
+        if (value = attributes[:'broker_checks']).is_a?(Array)
+          self.broker_checks = value
+        end
+      end
+
       if attributes.key?(:'coverage_ratio')
         self.coverage_ratio = attributes[:'coverage_ratio']
       else
@@ -118,10 +144,22 @@ module FinaticServer
         self.date_range = nil
       end
 
+      if attributes.key?(:'exclusions')
+        if (value = attributes[:'exclusions']).is_a?(Array)
+          self.exclusions = value
+        end
+      end
+
       if attributes.key?(:'fills_excluded')
         self.fills_excluded = attributes[:'fills_excluded']
       else
         self.fills_excluded = nil
+      end
+
+      if attributes.key?(:'fills_expired_unsettled')
+        self.fills_expired_unsettled = attributes[:'fills_expired_unsettled']
+      else
+        self.fills_expired_unsettled = 0
       end
 
       if attributes.key?(:'fills_included')
@@ -134,6 +172,12 @@ module FinaticServer
         self.fills_not_computed = attributes[:'fills_not_computed']
       else
         self.fills_not_computed = nil
+      end
+
+      if attributes.key?(:'fills_without_fee')
+        self.fills_without_fee = attributes[:'fills_without_fee']
+      else
+        self.fills_without_fee = 0
       end
 
       if attributes.key?(:'instruments_excluded')
@@ -324,11 +368,15 @@ module FinaticServer
     def ==(o)
       return true if self.equal?(o)
       self.class == o.class &&
+          broker_checks == o.broker_checks &&
           coverage_ratio == o.coverage_ratio &&
           date_range == o.date_range &&
+          exclusions == o.exclusions &&
           fills_excluded == o.fills_excluded &&
+          fills_expired_unsettled == o.fills_expired_unsettled &&
           fills_included == o.fills_included &&
           fills_not_computed == o.fills_not_computed &&
+          fills_without_fee == o.fills_without_fee &&
           instruments_excluded == o.instruments_excluded &&
           instruments_included == o.instruments_included &&
           min_coverage_ratio == o.min_coverage_ratio &&
@@ -345,7 +393,7 @@ module FinaticServer
     # Calculates hash code according to all attributes.
     # @return [Integer] Hash code
     def hash
-      [coverage_ratio, date_range, fills_excluded, fills_included, fills_not_computed, instruments_excluded, instruments_included, min_coverage_ratio, sufficient, unreconciled_instruments].hash
+      [broker_checks, coverage_ratio, date_range, exclusions, fills_excluded, fills_expired_unsettled, fills_included, fills_not_computed, fills_without_fee, instruments_excluded, instruments_included, min_coverage_ratio, sufficient, unreconciled_instruments].hash
     end
 
     # Builds the object from hash

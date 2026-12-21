@@ -53,6 +53,7 @@ module FinaticServer
 
     attr_accessor :state
 
+    # Order status Known values: CREATED, SUBMITTED, RECEIVED, NEW, PARTIALLY_FILLED, FILLED, PENDING_CANCEL, PENDING_REPLACE, CANCELLED, REPLACED, REJECTED, EXPIRED, ASSIGNED, EXERCISED, CORRECTED.
     attr_accessor :status
 
     attr_accessor :time_in_force
@@ -98,22 +99,22 @@ module FinaticServer
         :'account_id' => :'String',
         :'broker_order_id' => :'String',
         :'client_order_id' => :'String',
-        :'commission' => :'Commission',
+        :'commission' => :'String',
         :'connection_id' => :'String',
         :'internal_account_id' => :'String',
         :'legs' => :'Array<FDXOrderLeg>',
         :'metadata' => :'Hash<String, Object>',
-        :'order_class' => :'Orderclass',
+        :'order_class' => :'String',
         :'order_created_at' => :'Time',
         :'order_group_id' => :'String',
         :'order_id' => :'String',
         :'order_live_at' => :'Time',
         :'order_terminal_at' => :'Time',
-        :'order_type' => :'Ordertype',
+        :'order_type' => :'String',
         :'order_updated_at' => :'Time',
         :'state' => :'String',
-        :'status' => :'Status',
-        :'time_in_force' => :'Timeinforce1'
+        :'status' => :'String',
+        :'time_in_force' => :'String'
       }
     end
 

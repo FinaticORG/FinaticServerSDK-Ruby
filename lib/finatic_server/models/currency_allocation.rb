@@ -46,6 +46,12 @@ module FinaticServer
     # Sum of the accounts with a recent snapshot; the base of every weight. Equals totalValue unless partial.
     attr_accessor :observed_total_value
 
+    # Every open position (up to 500): valued ones first by absolute value, then the ones without a value.
+    attr_accessor :open_positions
+
+    # Open positions before the row cap.
+    attr_accessor :open_positions_total
+
     # True when an account in scope that reports this currency has no snapshot in the last 7 days (stopped syncing) and was not removed. Weights then cover the observed accounts only.
     attr_accessor :partial
 
@@ -72,6 +78,8 @@ module FinaticServer
         :'missing_accounts' => :'missingAccounts',
         :'notional_exposure' => :'notionalExposure',
         :'observed_total_value' => :'observedTotalValue',
+        :'open_positions' => :'openPositions',
+        :'open_positions_total' => :'openPositionsTotal',
         :'partial' => :'partial',
         :'positions_value' => :'positionsValue',
         :'total_value' => :'totalValue',
@@ -98,17 +106,19 @@ module FinaticServer
         :'by_broker' => :'Array<AllocationBucket>',
         :'by_symbol' => :'Array<AllocationBucket>',
         :'by_user' => :'Array<AllocationBucket>',
-        :'cash' => :'Float',
+        :'cash' => :'String',
         :'concentration' => :'Concentration',
         :'currency' => :'String',
         :'missing_account_ids' => :'Array<String>',
         :'missing_accounts' => :'Integer',
         :'notional_exposure' => :'Array<AllocationBucket>',
-        :'observed_total_value' => :'Float',
+        :'observed_total_value' => :'String',
+        :'open_positions' => :'Array<OpenPosition>',
+        :'open_positions_total' => :'Integer',
         :'partial' => :'Boolean',
-        :'positions_value' => :'Float',
-        :'total_value' => :'Float',
-        :'unattributed_value' => :'Float'
+        :'positions_value' => :'String',
+        :'total_value' => :'String',
+        :'unattributed_value' => :'String'
       }
     end
 
@@ -227,6 +237,18 @@ module FinaticServer
         self.observed_total_value = attributes[:'observed_total_value']
       else
         self.observed_total_value = nil
+      end
+
+      if attributes.key?(:'open_positions')
+        if (value = attributes[:'open_positions']).is_a?(Array)
+          self.open_positions = value
+        end
+      end
+
+      if attributes.key?(:'open_positions_total')
+        self.open_positions_total = attributes[:'open_positions_total']
+      else
+        self.open_positions_total = 0
       end
 
       if attributes.key?(:'partial')
@@ -422,6 +444,8 @@ module FinaticServer
           missing_accounts == o.missing_accounts &&
           notional_exposure == o.notional_exposure &&
           observed_total_value == o.observed_total_value &&
+          open_positions == o.open_positions &&
+          open_positions_total == o.open_positions_total &&
           partial == o.partial &&
           positions_value == o.positions_value &&
           total_value == o.total_value &&
@@ -437,7 +461,7 @@ module FinaticServer
     # Calculates hash code according to all attributes.
     # @return [Integer] Hash code
     def hash
-      [accounts, by_account, by_asset_class, by_broker, by_symbol, by_user, cash, concentration, currency, missing_account_ids, missing_accounts, notional_exposure, observed_total_value, partial, positions_value, total_value, unattributed_value].hash
+      [accounts, by_account, by_asset_class, by_broker, by_symbol, by_user, cash, concentration, currency, missing_account_ids, missing_accounts, notional_exposure, observed_total_value, open_positions, open_positions_total, partial, positions_value, total_value, unattributed_value].hash
     end
 
     # Builds the object from hash

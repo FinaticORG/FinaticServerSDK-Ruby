@@ -103,11 +103,11 @@ module FinaticServer
         :'measured_at' => :'Time',
         :'observation_window_end' => :'Time',
         :'observation_window_start' => :'Time',
-        :'p50_latency_ms' => :'Float',
+        :'p50_latency_ms' => :'String',
         :'status' => :'HealthStatus',
         :'status_label' => :'String',
-        :'success_rate' => :'Float',
-        :'success_rate24h' => :'Float'
+        :'success_rate' => :'String',
+        :'success_rate24h' => :'String'
       }
     end
 

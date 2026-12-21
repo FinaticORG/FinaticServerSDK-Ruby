@@ -52,6 +52,7 @@ module FinaticServer
 
     attr_accessor :sync_error
 
+    # Sync state. reauth_required means the user must reconnect in Connect. Known values: pending, syncing, ready, limited, reauth_required, failed, awaiting_agent.
     attr_accessor :sync_status
 
     attr_accessor :transactions_synced_at
@@ -119,7 +120,7 @@ module FinaticServer
         :'positions_synced_at' => :'Time',
         :'provider_health' => :'String',
         :'sync_error' => :'String',
-        :'sync_status' => :'Syncstatus',
+        :'sync_status' => :'String',
         :'transactions_synced_at' => :'Time',
         :'unavailable_resource_reason' => :'String',
         :'unavailable_resources' => :'Array<String>',

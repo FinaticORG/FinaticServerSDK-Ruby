@@ -11,16 +11,28 @@ RSpec.describe 'FinaticServer::Client orders' do
       sent = env
       json_response(200, result)
     end
-    order = { symbol: 'AAPL', orderType: 'limit', type: 'LIMIT', quantity: '1.5', side: 'buy', limitPrice: '190.10',
-              'tastyPriceEffect' => 'Debit', ibkrOutsideRth: true, legs: [{ symbol: 'AAPL', ratio: 1, venueCode: 'X' }] }
+    order = { symbol: 'AAPL', assetType: 'EQUITY', orderType: 'limit', orderQty: '1.5', action: 'buy', price: '190.10',
+              stopPrice: '189.00', 'tastyPriceEffect' => 'Debit', ibkrOutsideRth: true,
+              legs: [{ symbol: 'AAPL', ratio: 1, venueCode: 'X' }] }
     client.place_order('acct_1', order, idempotency_key: 'partner-order-123', broker: 'tastytrade')
     body = JSON.parse(sent.request_body)
     expect(body['broker']).to eq('tastytrade')
-    expect(body['order']).to include('symbol' => 'AAPL', 'orderType' => 'limit', 'type' => 'LIMIT', 'quantity' => '1.5',
-                                     'side' => 'buy', 'limitPrice' => '190.10', 'tastyPriceEffect' => 'Debit',
-                                     'ibkrOutsideRth' => true)
+    expect(body['order']).to include('symbol' => 'AAPL', 'assetType' => 'equity', 'orderType' => 'limit',
+                                     'orderQty' => 1.5, 'action' => 'buy', 'price' => 190.1,
+                                     'stopPrice' => 189, 'tastyPriceEffect' => 'Debit', 'ibkrOutsideRth' => true)
+    expect(sent.request_body).to include('"orderQty":1.5,') # an exact number literal, not quoted text
     expect(body['order']['legs']).to eq([{ 'symbol' => 'AAPL', 'ratio' => 1, 'venueCode' => 'X' }])
     expect(sent.request_headers['Idempotency-Key']).to eq('partner-order-123')
+  end
+
+  it 'modify_order sends the wire field names' do
+    sent = nil
+    stubs.patch('/api/v1/accounts/acct_1/orders/ord_1') do |env|
+      sent = env
+      json_response(200, result)
+    end
+    client.modify_order('acct_1', 'ord_1', { price: '10.50', orderQty: '2', assetType: 'option' }, idempotency_key: 'm1')
+    expect(JSON.parse(sent.request_body)['order']).to eq('price' => 10.5, 'orderQty' => 2, 'assetType' => 'equity_option')
   end
 
   it 'passes provider fields through the generated call too' do
@@ -29,11 +41,11 @@ RSpec.describe 'FinaticServer::Client orders' do
       sent = env
       json_response(200, result)
     end
-    req = FinaticServer::AccountOrderCommandRequest.new(order: { 'symbol' => 'AAPL', 'quantity' => 2, 'side' => 'sell',
-                                                                 'type' => 'MARKET', 'alpacaExtendedHours' => false })
+    req = FinaticServer::AccountOrderCommandRequest.new(order: { 'orderQty' => '2', 'price' => '10.5',
+                                                                 'alpacaExtendedHours' => false })
     client.accounts_api.modify_order('acct_1', 'ord_1', 'k2', req)
-    expect(JSON.parse(sent.request_body)['order']).to eq('symbol' => 'AAPL', 'quantity' => 2, 'side' => 'sell',
-                                                         'type' => 'MARKET', 'alpacaExtendedHours' => false)
+    expect(JSON.parse(sent.request_body)['order']).to eq('orderQty' => '2', 'price' => '10.5',
+                                                         'alpacaExtendedHours' => false)
   end
 
   it 'requires an idempotency key and a Hash body' do
