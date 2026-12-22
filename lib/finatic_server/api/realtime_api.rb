@@ -22,6 +22,7 @@ module FinaticServer
     # Create Realtime Ticket
     # Create a one-time ticket for the realtime event stream.  Uses the same device-bound session as the account routes. The ticket covers only this session's end user, only the accounts that user has granted to the company in the request environment, and only the data clusters of those grants. It lives 30 seconds and opens one WebSocket connection. Answers 429 `REALTIME_CONNECTION_LIMIT` when the company already has as many open realtime connections in this environment as its plan allows (live and sandbox are counted separately).
     # @param [Hash] opts the optional parameters
+    # @option opts [String] :purpose &#x60;connect&#x60; opens a new socket. &#x60;md_refresh&#x60; issues a ticket to send on an open socket as &#x60;{\&quot;type\&quot;: \&quot;md_refresh\&quot;, \&quot;ticket\&quot;: ...}&#x60; to renew its market-data entitlements; it is not counted against the connection limit and carries no accounts. (default to 'connect')
     # @option opts [String] :x_finatic_environment 
     # @return [RealtimeTicketResponseEnvelope]
     def create_realtime_ticket(opts = {})
@@ -32,17 +33,23 @@ module FinaticServer
     # Create Realtime Ticket
     # Create a one-time ticket for the realtime event stream.  Uses the same device-bound session as the account routes. The ticket covers only this session&#39;s end user, only the accounts that user has granted to the company in the request environment, and only the data clusters of those grants. It lives 30 seconds and opens one WebSocket connection. Answers 429 &#x60;REALTIME_CONNECTION_LIMIT&#x60; when the company already has as many open realtime connections in this environment as its plan allows (live and sandbox are counted separately).
     # @param [Hash] opts the optional parameters
+    # @option opts [String] :purpose &#x60;connect&#x60; opens a new socket. &#x60;md_refresh&#x60; issues a ticket to send on an open socket as &#x60;{\&quot;type\&quot;: \&quot;md_refresh\&quot;, \&quot;ticket\&quot;: ...}&#x60; to renew its market-data entitlements; it is not counted against the connection limit and carries no accounts. (default to 'connect')
     # @option opts [String] :x_finatic_environment 
     # @return [Array<(RealtimeTicketResponseEnvelope, Integer, Hash)>] RealtimeTicketResponseEnvelope data, response status code and response headers
     def create_realtime_ticket_with_http_info(opts = {})
       if @api_client.config.debugging
         @api_client.config.logger.debug 'Calling API: RealtimeApi.create_realtime_ticket ...'
       end
+      allowable_values = ["connect", "md_refresh"]
+      if @api_client.config.client_side_validation && opts[:'purpose'] && !allowable_values.include?(opts[:'purpose'])
+        fail ArgumentError, "invalid value for \"purpose\", must be one of #{allowable_values}"
+      end
       # resource path
       local_var_path = '/api/v1/realtime/ticket'
 
       # query parameters
       query_params = opts[:query_params] || {}
+      query_params[:'purpose'] = opts[:'purpose'] if !opts[:'purpose'].nil?
 
       # header parameters
       header_params = opts[:header_params] || {}
