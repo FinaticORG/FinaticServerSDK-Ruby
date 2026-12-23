@@ -16,6 +16,8 @@ require 'time'
 module FinaticServer
   # Account value over time, per currency.
   class AccountValueHistory < ApiModelBase
+    attr_accessor :account_cap
+
     attr_accessor :converted
 
     attr_accessor :coverage_start
@@ -38,6 +40,9 @@ module FinaticServer
     attr_accessor :start_date
 
     attr_accessor :total_currency
+
+    # True when more accounts were in scope than the per-request cap allows, so this response covers only the first `accountCap` accounts (sorted by id) and its totals are understated. Narrow the scope (accountMode, one account) to see the rest.
+    attr_accessor :truncated
 
     class EnumAttributeValidator
       attr_reader :datatype
@@ -64,6 +69,7 @@ module FinaticServer
     # Attribute mapping from ruby-style variable name to JSON key.
     def self.attribute_map
       {
+        :'account_cap' => :'accountCap',
         :'converted' => :'converted',
         :'coverage_start' => :'coverageStart',
         :'currencies' => :'currencies',
@@ -73,7 +79,8 @@ module FinaticServer
         :'latest_value_by_currency' => :'latestValueByCurrency',
         :'scope' => :'scope',
         :'start_date' => :'startDate',
-        :'total_currency' => :'totalCurrency'
+        :'total_currency' => :'totalCurrency',
+        :'truncated' => :'truncated'
       }
     end
 
@@ -90,6 +97,7 @@ module FinaticServer
     # Attribute type mapping.
     def self.openapi_types
       {
+        :'account_cap' => :'Integer',
         :'converted' => :'ConvertedTotal',
         :'coverage_start' => :'Date',
         :'currencies' => :'Array<CurrencyValueHistory>',
@@ -99,20 +107,22 @@ module FinaticServer
         :'latest_value_by_currency' => :'Hash<String, TotalvaluebycurrencyValue>',
         :'scope' => :'String',
         :'start_date' => :'Date',
-        :'total_currency' => :'String'
+        :'total_currency' => :'String',
+        :'truncated' => :'Boolean'
       }
     end
 
     # List of attributes with nullable: true
     def self.openapi_nullable
       Set.new([
+        :'account_cap',
         :'converted',
         :'coverage_start',
         :'end_date',
         :'group_by',
         :'latest_value',
         :'start_date',
-        :'total_currency'
+        :'total_currency',
       ])
     end
 
@@ -131,6 +141,10 @@ module FinaticServer
         end
         h[k.to_sym] = v
       }
+
+      if attributes.key?(:'account_cap')
+        self.account_cap = attributes[:'account_cap']
+      end
 
       if attributes.key?(:'converted')
         self.converted = attributes[:'converted']
@@ -184,6 +198,12 @@ module FinaticServer
 
       if attributes.key?(:'total_currency')
         self.total_currency = attributes[:'total_currency']
+      end
+
+      if attributes.key?(:'truncated')
+        self.truncated = attributes[:'truncated']
+      else
+        self.truncated = false
       end
     end
 
@@ -251,6 +271,7 @@ module FinaticServer
     def ==(o)
       return true if self.equal?(o)
       self.class == o.class &&
+          account_cap == o.account_cap &&
           converted == o.converted &&
           coverage_start == o.coverage_start &&
           currencies == o.currencies &&
@@ -260,7 +281,8 @@ module FinaticServer
           latest_value_by_currency == o.latest_value_by_currency &&
           scope == o.scope &&
           start_date == o.start_date &&
-          total_currency == o.total_currency
+          total_currency == o.total_currency &&
+          truncated == o.truncated
     end
 
     # @see the `==` method
@@ -272,7 +294,7 @@ module FinaticServer
     # Calculates hash code according to all attributes.
     # @return [Integer] Hash code
     def hash
-      [converted, coverage_start, currencies, end_date, group_by, latest_value, latest_value_by_currency, scope, start_date, total_currency].hash
+      [account_cap, converted, coverage_start, currencies, end_date, group_by, latest_value, latest_value_by_currency, scope, start_date, total_currency, truncated].hash
     end
 
     # Builds the object from hash

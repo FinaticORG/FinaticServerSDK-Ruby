@@ -25,6 +25,8 @@ module FinaticServer
     # Asset class, broker id, account id, symbol or user id, by breakdown. 'cash' and 'unattributed' are their own slices.
     attr_accessor :key
 
+    attr_accessor :label
+
     # Positions in the slice.
     attr_accessor :positions
 
@@ -64,6 +66,7 @@ module FinaticServer
         :'broker' => :'broker',
         :'instrument_id' => :'instrumentId',
         :'key' => :'key',
+        :'label' => :'label',
         :'positions' => :'positions',
         :'value' => :'value',
         :'value_source' => :'valueSource',
@@ -88,6 +91,7 @@ module FinaticServer
         :'broker' => :'String',
         :'instrument_id' => :'String',
         :'key' => :'String',
+        :'label' => :'String',
         :'positions' => :'Integer',
         :'value' => :'String',
         :'value_source' => :'String',
@@ -101,6 +105,7 @@ module FinaticServer
         :'asset_class',
         :'broker',
         :'instrument_id',
+        :'label',
         :'value_source',
         :'weight'
       ])
@@ -138,6 +143,10 @@ module FinaticServer
         self.key = attributes[:'key']
       else
         self.key = nil
+      end
+
+      if attributes.key?(:'label')
+        self.label = attributes[:'label']
       end
 
       if attributes.key?(:'positions')
@@ -244,6 +253,7 @@ module FinaticServer
           broker == o.broker &&
           instrument_id == o.instrument_id &&
           key == o.key &&
+          label == o.label &&
           positions == o.positions &&
           value == o.value &&
           value_source == o.value_source &&
@@ -259,7 +269,7 @@ module FinaticServer
     # Calculates hash code according to all attributes.
     # @return [Integer] Hash code
     def hash
-      [asset_class, broker, instrument_id, key, positions, value, value_source, weight].hash
+      [asset_class, broker, instrument_id, key, label, positions, value, value_source, weight].hash
     end
 
     # Builds the object from hash
