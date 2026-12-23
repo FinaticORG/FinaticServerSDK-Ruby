@@ -16,6 +16,8 @@ require 'time'
 module FinaticServer
   # Trading behavior statistics, per currency.
   class TradingBehavior < ApiModelBase
+    attr_accessor :account_cap
+
     attr_accessor :basis
 
     attr_accessor :basis_notice
@@ -37,6 +39,9 @@ module FinaticServer
     attr_accessor :start_date
 
     attr_accessor :timezone
+
+    # True when more accounts were in scope than the per-request cap allows, so this response covers only the first `accountCap` accounts (sorted by id) and its totals are understated. Narrow the scope (accountMode, one account) to see the rest.
+    attr_accessor :truncated
 
     attr_accessor :unreconciled_instruments
 
@@ -65,6 +70,7 @@ module FinaticServer
     # Attribute mapping from ruby-style variable name to JSON key.
     def self.attribute_map
       {
+        :'account_cap' => :'accountCap',
         :'basis' => :'basis',
         :'basis_notice' => :'basisNotice',
         :'coverage' => :'coverage',
@@ -76,6 +82,7 @@ module FinaticServer
         :'scope' => :'scope',
         :'start_date' => :'startDate',
         :'timezone' => :'timezone',
+        :'truncated' => :'truncated',
         :'unreconciled_instruments' => :'unreconciledInstruments'
       }
     end
@@ -93,6 +100,7 @@ module FinaticServer
     # Attribute type mapping.
     def self.openapi_types
       {
+        :'account_cap' => :'Integer',
         :'basis' => :'String',
         :'basis_notice' => :'String',
         :'coverage' => :'RealizedPnlCoverage',
@@ -104,6 +112,7 @@ module FinaticServer
         :'scope' => :'String',
         :'start_date' => :'Date',
         :'timezone' => :'String',
+        :'truncated' => :'Boolean',
         :'unreconciled_instruments' => :'Integer'
       }
     end
@@ -111,6 +120,7 @@ module FinaticServer
     # List of attributes with nullable: true
     def self.openapi_nullable
       Set.new([
+        :'account_cap',
         :'end_date',
         :'start_date',
       ])
@@ -131,6 +141,10 @@ module FinaticServer
         end
         h[k.to_sym] = v
       }
+
+      if attributes.key?(:'account_cap')
+        self.account_cap = attributes[:'account_cap']
+      end
 
       if attributes.key?(:'basis')
         self.basis = attributes[:'basis']
@@ -200,6 +214,12 @@ module FinaticServer
         self.timezone = attributes[:'timezone']
       else
         self.timezone = 'America/New_York'
+      end
+
+      if attributes.key?(:'truncated')
+        self.truncated = attributes[:'truncated']
+      else
+        self.truncated = false
       end
 
       if attributes.key?(:'unreconciled_instruments')
@@ -357,6 +377,7 @@ module FinaticServer
     def ==(o)
       return true if self.equal?(o)
       self.class == o.class &&
+          account_cap == o.account_cap &&
           basis == o.basis &&
           basis_notice == o.basis_notice &&
           coverage == o.coverage &&
@@ -368,6 +389,7 @@ module FinaticServer
           scope == o.scope &&
           start_date == o.start_date &&
           timezone == o.timezone &&
+          truncated == o.truncated &&
           unreconciled_instruments == o.unreconciled_instruments
     end
 
@@ -380,7 +402,7 @@ module FinaticServer
     # Calculates hash code according to all attributes.
     # @return [Integer] Hash code
     def hash
-      [basis, basis_notice, coverage, currencies, end_date, method, not_computed, reconciled_instruments, scope, start_date, timezone, unreconciled_instruments].hash
+      [account_cap, basis, basis_notice, coverage, currencies, end_date, method, not_computed, reconciled_instruments, scope, start_date, timezone, truncated, unreconciled_instruments].hash
     end
 
     # Builds the object from hash

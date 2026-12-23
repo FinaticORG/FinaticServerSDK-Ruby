@@ -15,6 +15,8 @@ require 'time'
 
 module FinaticServer
   class RiskAdjustedReturns < ApiModelBase
+    attr_accessor :account_cap
+
     attr_accessor :currencies
 
     attr_accessor :end_date
@@ -26,6 +28,9 @@ module FinaticServer
     attr_accessor :scope
 
     attr_accessor :start_date
+
+    # True when more accounts were in scope than the per-request cap allows, so this response covers only the first `accountCap` accounts (sorted by id) and its totals are understated. Narrow the scope (accountMode, one account) to see the rest.
+    attr_accessor :truncated
 
     class EnumAttributeValidator
       attr_reader :datatype
@@ -52,12 +57,14 @@ module FinaticServer
     # Attribute mapping from ruby-style variable name to JSON key.
     def self.attribute_map
       {
+        :'account_cap' => :'accountCap',
         :'currencies' => :'currencies',
         :'end_date' => :'endDate',
         :'method' => :'method',
         :'risk_free_rate' => :'riskFreeRate',
         :'scope' => :'scope',
-        :'start_date' => :'startDate'
+        :'start_date' => :'startDate',
+        :'truncated' => :'truncated'
       }
     end
 
@@ -74,20 +81,23 @@ module FinaticServer
     # Attribute type mapping.
     def self.openapi_types
       {
+        :'account_cap' => :'Integer',
         :'currencies' => :'Array<CurrencyRiskAdjusted>',
         :'end_date' => :'Date',
         :'method' => :'String',
         :'risk_free_rate' => :'RiskFreeRate',
         :'scope' => :'String',
-        :'start_date' => :'Date'
+        :'start_date' => :'Date',
+        :'truncated' => :'Boolean'
       }
     end
 
     # List of attributes with nullable: true
     def self.openapi_nullable
       Set.new([
+        :'account_cap',
         :'end_date',
-        :'start_date'
+        :'start_date',
       ])
     end
 
@@ -106,6 +116,10 @@ module FinaticServer
         end
         h[k.to_sym] = v
       }
+
+      if attributes.key?(:'account_cap')
+        self.account_cap = attributes[:'account_cap']
+      end
 
       if attributes.key?(:'currencies')
         if (value = attributes[:'currencies']).is_a?(Array)
@@ -143,6 +157,12 @@ module FinaticServer
         self.start_date = attributes[:'start_date']
       else
         self.start_date = nil
+      end
+
+      if attributes.key?(:'truncated')
+        self.truncated = attributes[:'truncated']
+      else
+        self.truncated = false
       end
     end
 
@@ -213,12 +233,14 @@ module FinaticServer
     def ==(o)
       return true if self.equal?(o)
       self.class == o.class &&
+          account_cap == o.account_cap &&
           currencies == o.currencies &&
           end_date == o.end_date &&
           method == o.method &&
           risk_free_rate == o.risk_free_rate &&
           scope == o.scope &&
-          start_date == o.start_date
+          start_date == o.start_date &&
+          truncated == o.truncated
     end
 
     # @see the `==` method
@@ -230,7 +252,7 @@ module FinaticServer
     # Calculates hash code according to all attributes.
     # @return [Integer] Hash code
     def hash
-      [currencies, end_date, method, risk_free_rate, scope, start_date].hash
+      [account_cap, currencies, end_date, method, risk_free_rate, scope, start_date, truncated].hash
     end
 
     # Builds the object from hash

@@ -16,6 +16,8 @@ require 'time'
 module FinaticServer
   # Concentration of the current positions, per currency.
   class PositionConcentration < ApiModelBase
+    attr_accessor :account_cap
+
     attr_accessor :as_of_date
 
     attr_accessor :currencies
@@ -27,6 +29,9 @@ module FinaticServer
     attr_accessor :scope
 
     attr_accessor :top_n
+
+    # True when more accounts were in scope than the per-request cap allows, so this response covers only the first `accountCap` accounts (sorted by id) and its totals are understated. Narrow the scope (accountMode, one account) to see the rest.
+    attr_accessor :truncated
 
     class EnumAttributeValidator
       attr_reader :datatype
@@ -53,12 +58,14 @@ module FinaticServer
     # Attribute mapping from ruby-style variable name to JSON key.
     def self.attribute_map
       {
+        :'account_cap' => :'accountCap',
         :'as_of_date' => :'asOfDate',
         :'currencies' => :'currencies',
         :'oldest_snapshot_date' => :'oldestSnapshotDate',
         :'out_of_date_accounts' => :'outOfDateAccounts',
         :'scope' => :'scope',
-        :'top_n' => :'topN'
+        :'top_n' => :'topN',
+        :'truncated' => :'truncated'
       }
     end
 
@@ -75,18 +82,21 @@ module FinaticServer
     # Attribute type mapping.
     def self.openapi_types
       {
+        :'account_cap' => :'Integer',
         :'as_of_date' => :'Date',
         :'currencies' => :'Array<CurrencyConcentration>',
         :'oldest_snapshot_date' => :'Date',
         :'out_of_date_accounts' => :'Array<OutOfDateAccount>',
         :'scope' => :'String',
-        :'top_n' => :'Integer'
+        :'top_n' => :'Integer',
+        :'truncated' => :'Boolean'
       }
     end
 
     # List of attributes with nullable: true
     def self.openapi_nullable
       Set.new([
+        :'account_cap',
         :'oldest_snapshot_date',
       ])
     end
@@ -106,6 +116,10 @@ module FinaticServer
         end
         h[k.to_sym] = v
       }
+
+      if attributes.key?(:'account_cap')
+        self.account_cap = attributes[:'account_cap']
+      end
 
       if attributes.key?(:'as_of_date')
         self.as_of_date = attributes[:'as_of_date']
@@ -143,6 +157,12 @@ module FinaticServer
         self.top_n = attributes[:'top_n']
       else
         self.top_n = nil
+      end
+
+      if attributes.key?(:'truncated')
+        self.truncated = attributes[:'truncated']
+      else
+        self.truncated = false
       end
     end
 
@@ -228,12 +248,14 @@ module FinaticServer
     def ==(o)
       return true if self.equal?(o)
       self.class == o.class &&
+          account_cap == o.account_cap &&
           as_of_date == o.as_of_date &&
           currencies == o.currencies &&
           oldest_snapshot_date == o.oldest_snapshot_date &&
           out_of_date_accounts == o.out_of_date_accounts &&
           scope == o.scope &&
-          top_n == o.top_n
+          top_n == o.top_n &&
+          truncated == o.truncated
     end
 
     # @see the `==` method
@@ -245,7 +267,7 @@ module FinaticServer
     # Calculates hash code according to all attributes.
     # @return [Integer] Hash code
     def hash
-      [as_of_date, currencies, oldest_snapshot_date, out_of_date_accounts, scope, top_n].hash
+      [account_cap, as_of_date, currencies, oldest_snapshot_date, out_of_date_accounts, scope, top_n, truncated].hash
     end
 
     # Builds the object from hash

@@ -277,7 +277,7 @@ module FinaticServer
       warn '[DEPRECATED] the `valid?` method is obsolete'
       return false if @accounts.nil?
       return false if @date.nil?
-      source_validator = EnumAttributeValidator.new('String', ["observed", "reconstructed", "mixed"])
+      source_validator = EnumAttributeValidator.new('String', ["observed", "reconstructed", "mixed", "synthetic"])
       return false unless source_validator.valid?(@source)
       true
     end
@@ -305,7 +305,7 @@ module FinaticServer
     # Custom attribute writer method checking allowed values (enum).
     # @param [Object] source Object to be assigned
     def source=(source)
-      validator = EnumAttributeValidator.new('String', ["observed", "reconstructed", "mixed"])
+      validator = EnumAttributeValidator.new('String', ["observed", "reconstructed", "mixed", "synthetic"])
       unless validator.valid?(source)
         fail ArgumentError, "invalid value for \"source\", must be one of #{validator.allowable_values}."
       end
