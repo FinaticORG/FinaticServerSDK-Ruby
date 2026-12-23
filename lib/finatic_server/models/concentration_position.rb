@@ -17,6 +17,8 @@ module FinaticServer
   class ConcentrationPosition < ApiModelBase
     attr_accessor :asset_class
 
+    attr_accessor :instrument_id
+
     attr_accessor :rank
 
     attr_accessor :share_of_account_value
@@ -32,6 +34,7 @@ module FinaticServer
     def self.attribute_map
       {
         :'asset_class' => :'assetClass',
+        :'instrument_id' => :'instrumentId',
         :'rank' => :'rank',
         :'share_of_account_value' => :'shareOfAccountValue',
         :'share_of_positions' => :'shareOfPositions',
@@ -54,6 +57,7 @@ module FinaticServer
     def self.openapi_types
       {
         :'asset_class' => :'String',
+        :'instrument_id' => :'String',
         :'rank' => :'Integer',
         :'share_of_account_value' => :'String',
         :'share_of_positions' => :'String',
@@ -66,6 +70,7 @@ module FinaticServer
     def self.openapi_nullable
       Set.new([
         :'asset_class',
+        :'instrument_id',
         :'share_of_account_value',
         :'share_of_positions',
       ])
@@ -91,6 +96,10 @@ module FinaticServer
         self.asset_class = attributes[:'asset_class']
       else
         self.asset_class = nil
+      end
+
+      if attributes.key?(:'instrument_id')
+        self.instrument_id = attributes[:'instrument_id']
       end
 
       if attributes.key?(:'rank')
@@ -190,6 +199,7 @@ module FinaticServer
       return true if self.equal?(o)
       self.class == o.class &&
           asset_class == o.asset_class &&
+          instrument_id == o.instrument_id &&
           rank == o.rank &&
           share_of_account_value == o.share_of_account_value &&
           share_of_positions == o.share_of_positions &&
@@ -206,7 +216,7 @@ module FinaticServer
     # Calculates hash code according to all attributes.
     # @return [Integer] Hash code
     def hash
-      [asset_class, rank, share_of_account_value, share_of_positions, symbol, value].hash
+      [asset_class, instrument_id, rank, share_of_account_value, share_of_positions, symbol, value].hash
     end
 
     # Builds the object from hash

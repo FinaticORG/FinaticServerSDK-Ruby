@@ -16,6 +16,8 @@ require 'time'
 module FinaticServer
   # Allocation and concentration, per currency.
   class AccountAllocation < ApiModelBase
+    attr_accessor :account_cap
+
     # Requested day; each account uses its latest snapshot day.
     attr_accessor :as_of_date
 
@@ -36,6 +38,9 @@ module FinaticServer
 
     # Total value per currency (key 'unknown' when the broker gave none); null for a partial currency. Never converted or added across currencies.
     attr_accessor :total_value_by_currency
+
+    # True when more accounts were in scope than the per-request cap allows, so this response covers only the first `accountCap` accounts (sorted by id) and its totals are understated. Narrow the scope (accountMode, one account) to see the rest.
+    attr_accessor :truncated
 
     class EnumAttributeValidator
       attr_reader :datatype
@@ -62,6 +67,7 @@ module FinaticServer
     # Attribute mapping from ruby-style variable name to JSON key.
     def self.attribute_map
       {
+        :'account_cap' => :'accountCap',
         :'as_of_date' => :'asOfDate',
         :'converted' => :'converted',
         :'currencies' => :'currencies',
@@ -70,7 +76,8 @@ module FinaticServer
         :'scope' => :'scope',
         :'total_currency' => :'totalCurrency',
         :'total_value' => :'totalValue',
-        :'total_value_by_currency' => :'totalValueByCurrency'
+        :'total_value_by_currency' => :'totalValueByCurrency',
+        :'truncated' => :'truncated'
       }
     end
 
@@ -87,6 +94,7 @@ module FinaticServer
     # Attribute type mapping.
     def self.openapi_types
       {
+        :'account_cap' => :'Integer',
         :'as_of_date' => :'Date',
         :'converted' => :'ConvertedTotal',
         :'currencies' => :'Array<CurrencyAllocation>',
@@ -95,13 +103,15 @@ module FinaticServer
         :'scope' => :'String',
         :'total_currency' => :'String',
         :'total_value' => :'String',
-        :'total_value_by_currency' => :'Hash<String, TotalvaluebycurrencyValue>'
+        :'total_value_by_currency' => :'Hash<String, TotalvaluebycurrencyValue>',
+        :'truncated' => :'Boolean'
       }
     end
 
     # List of attributes with nullable: true
     def self.openapi_nullable
       Set.new([
+        :'account_cap',
         :'converted',
         :'oldest_snapshot_date',
         :'total_currency',
@@ -124,6 +134,10 @@ module FinaticServer
         end
         h[k.to_sym] = v
       }
+
+      if attributes.key?(:'account_cap')
+        self.account_cap = attributes[:'account_cap']
+      end
 
       if attributes.key?(:'as_of_date')
         self.as_of_date = attributes[:'as_of_date']
@@ -173,6 +187,12 @@ module FinaticServer
         if (value = attributes[:'total_value_by_currency']).is_a?(Hash)
           self.total_value_by_currency = value
         end
+      end
+
+      if attributes.key?(:'truncated')
+        self.truncated = attributes[:'truncated']
+      else
+        self.truncated = false
       end
     end
 
@@ -243,6 +263,7 @@ module FinaticServer
     def ==(o)
       return true if self.equal?(o)
       self.class == o.class &&
+          account_cap == o.account_cap &&
           as_of_date == o.as_of_date &&
           converted == o.converted &&
           currencies == o.currencies &&
@@ -251,7 +272,8 @@ module FinaticServer
           scope == o.scope &&
           total_currency == o.total_currency &&
           total_value == o.total_value &&
-          total_value_by_currency == o.total_value_by_currency
+          total_value_by_currency == o.total_value_by_currency &&
+          truncated == o.truncated
     end
 
     # @see the `==` method
@@ -263,7 +285,7 @@ module FinaticServer
     # Calculates hash code according to all attributes.
     # @return [Integer] Hash code
     def hash
-      [as_of_date, converted, currencies, oldest_snapshot_date, out_of_date_accounts, scope, total_currency, total_value, total_value_by_currency].hash
+      [account_cap, as_of_date, converted, currencies, oldest_snapshot_date, out_of_date_accounts, scope, total_currency, total_value, total_value_by_currency, truncated].hash
     end
 
     # Builds the object from hash
