@@ -22,10 +22,35 @@ module FinaticServer
 
     attr_accessor :session_id
 
-    # Overall sync state of the accounts this session connected.  Accounts are the ones the user granted in this session. While a connection the user started in this session is still connecting (including an OAuth login that has not returned yet), the status reflects that, not older accounts. Only when the session created no connection and granted nothing (re-confirming already-shared accounts) are the user's existing active grants for this company reported, and while a connect attempt is still open that happens only after Connect reports completion or goes idle for 5 minutes.  - `pending`: nothing to report yet (user not signed in, or still in Connect). - `syncing`: at least one account's initial sync is running. - `ready`: every account finished its initial sync. - `limited`: synced, but the provider cannot supply some resources. - `reauth_required`: an account's connection needs the user to sign in again. - `failed`: an account's sync failed; see `syncError`. Terminal. - `awaiting_agent`: a push-agent connection (for example MetaTrader via the   Finatic EA) was created but the agent has not contacted Finatic yet.   Accounts appear once the user's terminal runs the agent. Terminal for the   session; keep polling `GET /accounts` or listen for webhooks. - `no_accounts_selected`: the user is signed in, nothing is connecting and   no account is granted, and either Connect reported that the user finished   (done/close) or, as a fallback, Connect has made no request for 5 minutes.   The fallback is a heuristic for clients where Connect cannot report its   close (for example the tab was closed). Terminal.  New values may be added; treat unknown values as non-terminal.
+    # How far this session got in Connect. It adds detail to `status` (mostly to `pending`) and never replaces it.  - `broker_not_selected`: no broker connect was started in this session (the   user may not be signed in to Finatic yet). - `sign_in_pending`: a broker connect was started; the broker sign-in (or the   push agent's first contact) has not finished, or it returned no accounts. - `accounts_awaiting_confirmation`: the broker sign-in worked, but the user   has not pressed Connect, so nothing is shared. - `syncing`: accounts are shared and their first sync is not finished. - `ready`: accounts are shared and no sync is running; `status` says how it   ended (`ready`, `limited`, `failed` or `reauth_required`).  With `status` `no_accounts_selected` it shows where the user stopped. When the `accounts` listed were shared in an earlier session (see `status`), `stage` still describes this session: `status` `ready` with `stage` `broker_not_selected` means the user has started nothing here yet, so keep polling (or rely on webhooks) if you expect a new connection.  New values may be added.
+    attr_accessor :stage
+
+    # Overall sync state of the accounts this session connected.  Accounts are the ones the user granted in this session. While a connection the user started in this session is still connecting (including an OAuth login that has not returned yet), the status reflects that, not older accounts. Only when the session created no connection and granted nothing (re-confirming already-shared accounts) are the user's existing active grants for this company reported, and while a connect attempt is still open that happens only after Connect reports completion or goes idle for 5 minutes. Before any connect attempt is started they are reported at once, even while the user is still choosing a broker (`stage` is then `broker_not_selected`).  - `pending`: nothing to report yet (user not signed in, or still in Connect). - `syncing`: at least one account's initial sync is running. - `ready`: every account finished its initial sync. - `limited`: synced, but the provider cannot supply some resources. - `reauth_required`: an account's connection needs the user to sign in again. - `failed`: an account's sync failed; see `syncError`. Terminal. - `awaiting_agent`: a push-agent connection (for example MetaTrader via the   Finatic EA) was created but the agent has not contacted Finatic yet.   Accounts appear once the user's terminal runs the agent. Terminal for the   session; keep polling `GET /accounts` or listen for webhooks. - `no_accounts_selected`: the user is signed in, nothing is connecting and   no account is granted, and either Connect reported that the user finished   (done/close) or, as a fallback, Connect has made no request for 5 minutes.   The fallback is a heuristic for clients where Connect cannot report its   close (for example the tab was closed). Terminal.  New values may be added; treat unknown values as non-terminal.
     attr_accessor :status
 
     attr_accessor :sync_error
+
+    class EnumAttributeValidator
+      attr_reader :datatype
+      attr_reader :allowable_values
+
+      def initialize(datatype, allowable_values)
+        @allowable_values = allowable_values.map do |value|
+          case datatype.to_s
+          when /Integer/i
+            value.to_i
+          when /Float/i
+            value.to_f
+          else
+            value
+          end
+        end
+      end
+
+      def valid?(value)
+        !value || allowable_values.include?(value)
+      end
+    end
 
     # Attribute mapping from ruby-style variable name to JSON key.
     def self.attribute_map
@@ -33,6 +58,7 @@ module FinaticServer
         :'accounts' => :'accounts',
         :'company_id' => :'companyId',
         :'session_id' => :'sessionId',
+        :'stage' => :'stage',
         :'status' => :'status',
         :'sync_error' => :'syncError'
       }
@@ -54,6 +80,7 @@ module FinaticServer
         :'accounts' => :'Array<SessionSyncAccountStatus>',
         :'company_id' => :'String',
         :'session_id' => :'String',
+        :'stage' => :'String',
         :'status' => :'String',
         :'sync_error' => :'String'
       }
@@ -102,6 +129,12 @@ module FinaticServer
         self.session_id = nil
       end
 
+      if attributes.key?(:'stage')
+        self.stage = attributes[:'stage']
+      else
+        self.stage = nil
+      end
+
       if attributes.key?(:'status')
         self.status = attributes[:'status']
       else
@@ -130,6 +163,10 @@ module FinaticServer
         invalid_properties.push('invalid value for "session_id", session_id cannot be nil.')
       end
 
+      if @stage.nil?
+        invalid_properties.push('invalid value for "stage", stage cannot be nil.')
+      end
+
       if @status.nil?
         invalid_properties.push('invalid value for "status", status cannot be nil.')
       end
@@ -144,6 +181,9 @@ module FinaticServer
       return false if @accounts.nil?
       return false if @company_id.nil?
       return false if @session_id.nil?
+      return false if @stage.nil?
+      stage_validator = EnumAttributeValidator.new('String', ["broker_not_selected", "sign_in_pending", "accounts_awaiting_confirmation", "syncing", "ready"])
+      return false unless stage_validator.valid?(@stage)
       return false if @status.nil?
       true
     end
@@ -178,6 +218,16 @@ module FinaticServer
       @session_id = session_id
     end
 
+    # Custom attribute writer method checking allowed values (enum).
+    # @param [Object] stage Object to be assigned
+    def stage=(stage)
+      validator = EnumAttributeValidator.new('String', ["broker_not_selected", "sign_in_pending", "accounts_awaiting_confirmation", "syncing", "ready"])
+      unless validator.valid?(stage)
+        fail ArgumentError, "invalid value for \"stage\", must be one of #{validator.allowable_values}."
+      end
+      @stage = stage
+    end
+
     # Custom attribute writer method with validation
     # @param [Object] status Value to be assigned
     def status=(status)
@@ -196,6 +246,7 @@ module FinaticServer
           accounts == o.accounts &&
           company_id == o.company_id &&
           session_id == o.session_id &&
+          stage == o.stage &&
           status == o.status &&
           sync_error == o.sync_error
     end
@@ -209,7 +260,7 @@ module FinaticServer
     # Calculates hash code according to all attributes.
     # @return [Integer] Hash code
     def hash
-      [accounts, company_id, session_id, status, sync_error].hash
+      [accounts, company_id, session_id, stage, status, sync_error].hash
     end
 
     # Builds the object from hash
