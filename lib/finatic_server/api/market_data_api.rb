@@ -91,6 +91,7 @@ module FinaticServer
     # @option opts [String] :symbol Name an instrument with &#x60;instrumentId&#x60;, or with &#x60;symbol&#x60; and &#x60;assetType&#x60; (&#x60;equity&#x60;, &#x60;crypto&#x60;, &#x60;forex&#x60;, &#x60;future&#x60;, &#x60;equity_option&#x60;, &#x60;cfd&#x60;).
     # @option opts [String] :instrument_id Finatic instrument id.
     # @option opts [String] :asset_type Asset type of &#x60;symbol&#x60;.
+    # @option opts [String] :source Optional pin to one source, for example &#x60;broker:hyperliquid&#x60;.
     # @option opts [String] :x_finatic_environment 
     # @return [AvailabilityDataEnvelope]
     def get_market_data_availability(opts = {})
@@ -104,6 +105,7 @@ module FinaticServer
     # @option opts [String] :symbol Name an instrument with &#x60;instrumentId&#x60;, or with &#x60;symbol&#x60; and &#x60;assetType&#x60; (&#x60;equity&#x60;, &#x60;crypto&#x60;, &#x60;forex&#x60;, &#x60;future&#x60;, &#x60;equity_option&#x60;, &#x60;cfd&#x60;).
     # @option opts [String] :instrument_id Finatic instrument id.
     # @option opts [String] :asset_type Asset type of &#x60;symbol&#x60;.
+    # @option opts [String] :source Optional pin to one source, for example &#x60;broker:hyperliquid&#x60;.
     # @option opts [String] :x_finatic_environment 
     # @return [Array<(AvailabilityDataEnvelope, Integer, Hash)>] AvailabilityDataEnvelope data, response status code and response headers
     def get_market_data_availability_with_http_info(opts = {})
@@ -118,6 +120,7 @@ module FinaticServer
       query_params[:'symbol'] = opts[:'symbol'] if !opts[:'symbol'].nil?
       query_params[:'instrumentId'] = opts[:'instrument_id'] if !opts[:'instrument_id'].nil?
       query_params[:'assetType'] = opts[:'asset_type'] if !opts[:'asset_type'].nil?
+      query_params[:'source'] = opts[:'source'] if !opts[:'source'].nil?
 
       # header parameters
       header_params = opts[:header_params] || {}
