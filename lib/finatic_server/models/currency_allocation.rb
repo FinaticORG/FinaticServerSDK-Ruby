@@ -37,7 +37,7 @@ module FinaticServer
     # Ids of the missing accounts.
     attr_accessor :missing_account_ids
 
-    # Accounts without a recent snapshot.
+    # Accounts without a recent (or any) snapshot.
     attr_accessor :missing_accounts
 
     # Futures, forex and CFD positions by symbol: broker-reported notional; weight is notional / totalValue (leverage). Not part of the value slices.
@@ -52,7 +52,7 @@ module FinaticServer
     # Open positions before the row cap.
     attr_accessor :open_positions_total
 
-    # True when an account in scope that reports this currency has no snapshot in the last 7 days (stopped syncing) and was not removed. Weights then cover the observed accounts only.
+    # True when an account in scope that reports this currency has no snapshot in the last 7 days (stopped syncing) and was not removed, or has no snapshot yet (before its first refresh). Weights then cover the observed accounts only.
     attr_accessor :partial
 
     # Sum of valued positions.
