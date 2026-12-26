@@ -27,6 +27,8 @@ module FinaticServer
 
     attr_accessor :notional
 
+    attr_accessor :order_classes
+
     attr_accessor :overnight24h
 
     attr_accessor :short_selling
@@ -46,6 +48,7 @@ module FinaticServer
         :'extended_hours_order_types' => :'extendedHoursOrderTypes',
         :'fractional' => :'fractional',
         :'notional' => :'notional',
+        :'order_classes' => :'orderClasses',
         :'overnight24h' => :'overnight24h',
         :'short_selling' => :'shortSelling',
         :'time_in_force' => :'timeInForce',
@@ -72,6 +75,7 @@ module FinaticServer
         :'extended_hours_order_types' => :'Array<String>',
         :'fractional' => :'Boolean',
         :'notional' => :'Boolean',
+        :'order_classes' => :'Array<String>',
         :'overnight24h' => :'Boolean',
         :'short_selling' => :'Boolean',
         :'time_in_force' => :'Array<String>',
@@ -87,6 +91,7 @@ module FinaticServer
         :'extended_hours_order_types',
         :'fractional',
         :'notional',
+        :'order_classes',
         :'overnight24h',
         :'short_selling',
         :'time_in_force',
@@ -142,6 +147,12 @@ module FinaticServer
         self.notional = attributes[:'notional']
       else
         self.notional = nil
+      end
+
+      if attributes.key?(:'order_classes')
+        if (value = attributes[:'order_classes']).is_a?(Array)
+          self.order_classes = value
+        end
       end
 
       if attributes.key?(:'overnight24h')
@@ -219,6 +230,7 @@ module FinaticServer
           extended_hours_order_types == o.extended_hours_order_types &&
           fractional == o.fractional &&
           notional == o.notional &&
+          order_classes == o.order_classes &&
           overnight24h == o.overnight24h &&
           short_selling == o.short_selling &&
           time_in_force == o.time_in_force &&
@@ -235,7 +247,7 @@ module FinaticServer
     # Calculates hash code according to all attributes.
     # @return [Integer] Hash code
     def hash
-      [broker_offers_not_wired, extended_hours, extended_hours_order_types, fractional, notional, overnight24h, short_selling, time_in_force, trading_sessions, unverified_features].hash
+      [broker_offers_not_wired, extended_hours, extended_hours_order_types, fractional, notional, order_classes, overnight24h, short_selling, time_in_force, trading_sessions, unverified_features].hash
     end
 
     # Builds the object from hash
