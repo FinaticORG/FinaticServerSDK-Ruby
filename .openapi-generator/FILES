@@ -149,6 +149,7 @@ lib/finatic_server/models/fdxv1_account_envelope.rb
 lib/finatic_server/models/fdxv1_account_list_envelope.rb
 lib/finatic_server/models/fdxv1_balance.rb
 lib/finatic_server/models/fdxv1_balance_list_envelope.rb
+lib/finatic_server/models/fdxv1_resource_availability.rb
 lib/finatic_server/models/fdxv1_transaction.rb
 lib/finatic_server/models/fdxv1_transaction_list_envelope.rb
 lib/finatic_server/models/feature_support_level.rb

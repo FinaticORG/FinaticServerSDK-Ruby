@@ -26,6 +26,8 @@ module FinaticServer
 
     attr_accessor :provider_health
 
+    attr_accessor :resource_availability
+
     attr_accessor :sync_error
 
     attr_accessor :sync_status
@@ -64,6 +66,7 @@ module FinaticServer
         :'broker_id' => :'brokerId',
         :'last_synced_at' => :'lastSyncedAt',
         :'provider_health' => :'providerHealth',
+        :'resource_availability' => :'resourceAvailability',
         :'sync_error' => :'syncError',
         :'sync_status' => :'syncStatus',
         :'unavailable_resource_reason' => :'unavailableResourceReason',
@@ -89,6 +92,7 @@ module FinaticServer
         :'broker_id' => :'String',
         :'last_synced_at' => :'String',
         :'provider_health' => :'String',
+        :'resource_availability' => :'Hash<String, FDXV1ResourceAvailability>',
         :'sync_error' => :'String',
         :'sync_status' => :'String',
         :'unavailable_resource_reason' => :'String',
@@ -147,6 +151,12 @@ module FinaticServer
         self.provider_health = 'unknown'
       end
 
+      if attributes.key?(:'resource_availability')
+        if (value = attributes[:'resource_availability']).is_a?(Hash)
+          self.resource_availability = value
+        end
+      end
+
       if attributes.key?(:'sync_error')
         self.sync_error = attributes[:'sync_error']
       end
@@ -185,7 +195,7 @@ module FinaticServer
     def valid?
       warn '[DEPRECATED] the `valid?` method is obsolete'
       return false if @sync_status.nil?
-      unavailable_resource_reason_validator = EnumAttributeValidator.new('String', ["provider_unavailable", "selected_account_scope_unimplemented"])
+      unavailable_resource_reason_validator = EnumAttributeValidator.new('String', ["provider_unavailable", "selected_account_scope_unimplemented", "broker_permission_missing"])
       return false unless unavailable_resource_reason_validator.valid?(@unavailable_resource_reason)
       true
     end
@@ -203,7 +213,7 @@ module FinaticServer
     # Custom attribute writer method checking allowed values (enum).
     # @param [Object] unavailable_resource_reason Object to be assigned
     def unavailable_resource_reason=(unavailable_resource_reason)
-      validator = EnumAttributeValidator.new('String', ["provider_unavailable", "selected_account_scope_unimplemented"])
+      validator = EnumAttributeValidator.new('String', ["provider_unavailable", "selected_account_scope_unimplemented", "broker_permission_missing"])
       unless validator.valid?(unavailable_resource_reason)
         fail ArgumentError, "invalid value for \"unavailable_resource_reason\", must be one of #{validator.allowable_values}."
       end
@@ -220,6 +230,7 @@ module FinaticServer
           broker_id == o.broker_id &&
           last_synced_at == o.last_synced_at &&
           provider_health == o.provider_health &&
+          resource_availability == o.resource_availability &&
           sync_error == o.sync_error &&
           sync_status == o.sync_status &&
           unavailable_resource_reason == o.unavailable_resource_reason &&
@@ -235,7 +246,7 @@ module FinaticServer
     # Calculates hash code according to all attributes.
     # @return [Integer] Hash code
     def hash
-      [account_id, available_resources, broker_id, last_synced_at, provider_health, sync_error, sync_status, unavailable_resource_reason, unavailable_resources].hash
+      [account_id, available_resources, broker_id, last_synced_at, provider_health, resource_availability, sync_error, sync_status, unavailable_resource_reason, unavailable_resources].hash
     end
 
     # Builds the object from hash
