@@ -50,6 +50,9 @@ module FinaticServer
     # unknown, healthy, degraded, maintenance or offline.
     attr_accessor :provider_health
 
+    # Keyed by balances, positions, orders and transactions: check it before treating an empty list as empty.
+    attr_accessor :resource_availability
+
     attr_accessor :sync_error
 
     # Sync state. reauth_required means the user must reconnect in Connect. Known values: pending, syncing, ready, limited, reauth_required, failed, awaiting_agent.
@@ -82,6 +85,7 @@ module FinaticServer
         :'orders_synced_at' => :'ordersSyncedAt',
         :'positions_synced_at' => :'positionsSyncedAt',
         :'provider_health' => :'providerHealth',
+        :'resource_availability' => :'resourceAvailability',
         :'sync_error' => :'syncError',
         :'sync_status' => :'syncStatus',
         :'transactions_synced_at' => :'transactionsSyncedAt',
@@ -119,6 +123,7 @@ module FinaticServer
         :'orders_synced_at' => :'Time',
         :'positions_synced_at' => :'Time',
         :'provider_health' => :'String',
+        :'resource_availability' => :'Hash<String, FDXV1ResourceAvailability>',
         :'sync_error' => :'String',
         :'sync_status' => :'String',
         :'transactions_synced_at' => :'Time',
@@ -233,6 +238,12 @@ module FinaticServer
         self.provider_health = 'unknown'
       end
 
+      if attributes.key?(:'resource_availability')
+        if (value = attributes[:'resource_availability']).is_a?(Hash)
+          self.resource_availability = value
+        end
+      end
+
       if attributes.key?(:'sync_error')
         self.sync_error = attributes[:'sync_error']
       end
@@ -342,6 +353,7 @@ module FinaticServer
           orders_synced_at == o.orders_synced_at &&
           positions_synced_at == o.positions_synced_at &&
           provider_health == o.provider_health &&
+          resource_availability == o.resource_availability &&
           sync_error == o.sync_error &&
           sync_status == o.sync_status &&
           transactions_synced_at == o.transactions_synced_at &&
@@ -359,7 +371,7 @@ module FinaticServer
     # Calculates hash code according to all attributes.
     # @return [Integer] Hash code
     def hash
-      [account_id, account_name, account_number, account_status, account_type, available_resources, balances_synced_at, broker_id, created_at, currency_code, is_paper_account, last_synced_at, orders_synced_at, positions_synced_at, provider_health, sync_error, sync_status, transactions_synced_at, unavailable_resource_reason, unavailable_resources, updated_at].hash
+      [account_id, account_name, account_number, account_status, account_type, available_resources, balances_synced_at, broker_id, created_at, currency_code, is_paper_account, last_synced_at, orders_synced_at, positions_synced_at, provider_health, resource_availability, sync_error, sync_status, transactions_synced_at, unavailable_resource_reason, unavailable_resources, updated_at].hash
     end
 
     # Builds the object from hash

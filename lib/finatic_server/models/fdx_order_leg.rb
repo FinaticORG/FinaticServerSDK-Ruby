@@ -50,7 +50,6 @@ module FinaticServer
 
     attr_accessor :position_intent
 
-    # Requested quantity
     attr_accessor :quantity
 
     attr_accessor :quote_currency
@@ -169,6 +168,7 @@ module FinaticServer
         :'notional',
         :'option_type',
         :'position_intent',
+        :'quantity',
         :'quote_currency',
         :'remaining_quantity',
         :'stop_price',
@@ -329,10 +329,6 @@ module FinaticServer
         invalid_properties.push('invalid value for "leg_index", leg_index cannot be nil.')
       end
 
-      if @quantity.nil?
-        invalid_properties.push('invalid value for "quantity", quantity cannot be nil.')
-      end
-
       if @security_id.nil?
         invalid_properties.push('invalid value for "security_id", security_id cannot be nil.')
       end
@@ -354,7 +350,6 @@ module FinaticServer
       warn '[DEPRECATED] the `valid?` method is obsolete'
       return false if @asset_type.nil?
       return false if @leg_index.nil?
-      return false if @quantity.nil?
       return false if @security_id.nil?
       return false if @security_id_type.nil?
       return false if @side.nil?
@@ -379,16 +374,6 @@ module FinaticServer
       end
 
       @leg_index = leg_index
-    end
-
-    # Custom attribute writer method with validation
-    # @param [Object] quantity Value to be assigned
-    def quantity=(quantity)
-      if quantity.nil?
-        fail ArgumentError, 'quantity cannot be nil'
-      end
-
-      @quantity = quantity
     end
 
     # Custom attribute writer method with validation
